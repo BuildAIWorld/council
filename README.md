@@ -75,6 +75,13 @@ Maintain the option order, locale resolver and translations in `src/i18n.ts`. Th
 
 The static site must work independently of the game client, game server, personal nodes, and private databases. Keep keys, recovery phrases, tokens, and development signing scripts out of the browser bundle.
 
+## Public preview
+
+- `.github/` contains repository automation.
+- `.github/workflows/` checks main and publishes only the built `dist/` to [Council](https://buildaiworld.github.io/council/) via GitHub Pages.
+
+Set the public repository variables `VITE_WEBSITE_URL` for the home page brand and `VITE_GAME_URL` for the game link. Use `VITE_GAME_PREVIEW=true` while that link opens a map preview. Redeploy after changing variables. The two hall headers return to the Council home page. No authentication data is passed between sites.
+
 ## Contributing
 
 Read [AGENTS.md](AGENTS.md) before changing the project. For a proposed action, document the public data source, required role, transaction preview, and how a visitor can verify the outcome.

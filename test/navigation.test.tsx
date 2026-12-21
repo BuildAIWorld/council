@@ -55,3 +55,10 @@ test('the game destination is explicit outside a local preview', async () => {
     assert.equal(gameAddress(url, host), undefined)
   }
 })
+
+test('the public site link has no local fallback and accepts only HTTPS', async () => {
+  const { publicAddress } = await import('../src/gameAddress')
+  assert.equal(publicAddress('https://buildaiworld.github.io'), 'https://buildaiworld.github.io/')
+  for (const url of [undefined, 'https://localhost', 'http://site.test', 'https://u:p@site.test', '//site.test'])
+    assert.equal(publicAddress(url), undefined)
+})

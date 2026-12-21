@@ -47,6 +47,7 @@ export type Copy = {
   title: string
   tagline: string
   game: string
+  preview: string
   gameUnavailable: string
   missing: string
   back: string
@@ -62,6 +63,7 @@ export const messages: Record<Locale, Copy> = {
     pause: '暂停场景动画', play: '播放场景动画',
     language: '语言', auto: '跟随浏览器', navigation: '主导航', sections: '栏目',
     home: '首页', status: '未连接世界', title: '我们的世界议事厅',
+    preview: '预览 AI 世界地图',
     game: '进入 My AI World 玩游戏', gameUnavailable: '游戏地址尚未配置',
     tagline: '从社区建议到项目决议，公开追踪每一步。',
     missing: '找不到此页面', back: '返回首页', footer: '开发预览 — 无需连接钱包',
@@ -91,6 +93,7 @@ export const messages: Record<Locale, Copy> = {
     pause: '暫停場景動畫', play: '播放場景動畫',
     language: '語言', auto: '跟隨瀏覽器', navigation: '主選單', sections: '分頁',
     home: '首頁', status: '尚未連線至世界', title: '我們的世界議事廳',
+    preview: '預覽 AI 世界地圖',
     game: '進入 My AI World 玩遊戲', gameUnavailable: '遊戲網址尚未設定',
     tagline: '從社群建議到專案決議，公開追蹤每一步。',
     missing: '找不到此頁面', back: '返回首頁', footer: '開發預覽 — 無需連接錢包',
@@ -120,6 +123,7 @@ export const messages: Record<Locale, Copy> = {
     pause: 'アニメーションを一時停止', play: 'アニメーションを再生',
     language: '言語', auto: 'ブラウザの言語を使う', navigation: 'メインナビゲーション', sections: 'セクション',
     home: 'ホーム', status: 'ワールド未接続', title: '私たちの世界議事堂',
+    preview: '世界地図をプレビュー',
     game: 'My AI World で遊ぶ', gameUnavailable: 'ゲームのURLは未設定です',
     tagline: 'コミュニティの提案が決議に至るまでの経緯を公開します。',
     missing: 'ページが見つかりません', back: 'ホームに戻る', footer: '開発プレビュー — ウォレット接続不要',
@@ -149,6 +153,7 @@ export const messages: Record<Locale, Copy> = {
     pause: 'Pause animation', play: 'Play animation',
     language: 'Language', auto: 'Use browser language', navigation: 'Main navigation', sections: 'Sections',
     home: 'Home', status: 'No world connected', title: 'Our World Council',
+    preview: 'Preview world map',
     game: 'Play My AI World', gameUnavailable: 'Game link unavailable',
     tagline: 'Follow community suggestions from discussion to decision.',
     missing: 'Page not found', back: 'Back to home', footer: 'Developer preview — No wallet required',
@@ -178,6 +183,7 @@ export const messages: Record<Locale, Copy> = {
     pause: '애니메이션 일시 정지', play: '애니메이션 재생',
     language: '언어', auto: '브라우저 언어 사용', navigation: '기본 메뉴', sections: '섹션',
     home: '홈', status: '월드 연결 안 됨', title: '우리의 세계 의회',
+    preview: '세계 지도 미리보기',
     game: 'My AI World 게임 시작', gameUnavailable: '게임 주소가 설정되지 않았습니다',
     tagline: '커뮤니티 제안부터 프로젝트 의결까지 전 과정을 확인하세요.',
     missing: '페이지를 찾을 수 없습니다', back: '홈으로 돌아가기', footer: '개발 미리보기 — 지갑 연결 불필요',

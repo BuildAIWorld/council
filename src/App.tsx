@@ -3,7 +3,7 @@ import { ChevronsRight, Landmark, MessagesSquare, Unplug, Wallet } from 'lucide-
 import { Link, NavLink, Route, Routes, useMatch, useSearchParams } from 'react-router-dom'
 import { Button } from './button'
 import { HeroBackground, type Entry } from './HeroBackground'
-import { gameAddress } from './gameAddress'
+import { gameAddress, publicAddress } from './gameAddress'
 import { restrictHomeZoom } from './homeZoom'
 import { Language, useLanguage } from './Language'
 import type { Copy } from './i18n'
@@ -37,7 +37,7 @@ function Home({ t, first }: { t: Copy; first: boolean }) {
         {game ? (
           <a className="play-game" href={game} target="_blank" rel="noopener noreferrer">
             <img className="game-emblem" src={gameEmblem} alt="" draggable={false} />
-            <span>{t.game}</span>
+            <span>{import.meta.env?.VITE_GAME_PREVIEW === 'true' ? t.preview : t.game}</span>
             <ChevronsRight aria-hidden="true" size={22} strokeWidth={2.6} />
           </a>
         ) : (
@@ -108,14 +108,26 @@ export function App() {
   }, [home])
   const language = useLanguage()
   const { t } = language
+  const website = home && publicAddress(import.meta.env?.VITE_WEBSITE_URL)
+  const logo = (
+    <>
+      <img className="emblem" src={emblem} alt="" />
+      <img className="wordmark" src={wordmark} alt={brand} />
+    </>
+  )
   return (
     <>
       <header className={home ? 'overlay' : 'masthead'}>
         <div className="bar">
-          <Link to="/" className="brand" aria-label={`${brand} — ${t.home}`}>
-            <img className="emblem" src={emblem} alt="" />
-            <img className="wordmark" src={wordmark} alt={brand} />
-          </Link>
+          {website ? (
+            <a href={website} className="brand" referrerPolicy="no-referrer" aria-label={`My AI World — ${t.home}`}>
+              {logo}
+            </a>
+          ) : (
+            <Link to="/" className="brand" aria-label={`${brand} — ${t.home}`}>
+              {logo}
+            </Link>
+          )}
           <div className="tools">
             <Language {...language} />
             <button
