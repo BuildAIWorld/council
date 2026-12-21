@@ -10,6 +10,7 @@
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./base.css";
+@import "./project.css";
 @theme inline { --color-primary: var(--primary); }
 body { background: var(--color-paper); color: var(--deep) }
 #root { min-height: 100svh; display: flex; flex-direction: column }

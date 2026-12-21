@@ -26,7 +26,13 @@ Start with the [functional requirements](https://github.com/BuildAIWorld/docs/bl
 - `npm run check` runs tests, type checking and the Vite production build. Serve the generated `dist/` with `npm run preview`. Relative assets support subdirectory hosting.
 - After building, run `npm run test:browser` with Google Chrome installed. Playwright Core serves the build locally under `/council/` and tests desktop and mobile widths.
 
-Open `#/` for the home page, `#/forum` for suggestions and responses, or `#/project` for world, role, decision and financial sections.
+Open `#/` for the home page, `#/forum` for suggestions and responses, or `#/project` for the Project Council.
+
+### Project Council navigation
+
+The top bar links to six public sections. On small screens, swipe the second row or tab through its links. The island and hall name return to the Council home page. The Public Forum keeps its original navigation.
+
+`src/ProjectCouncil.tsx` maps the stable `section` values 0–5 to overview, roles, proposals, finances, land and responses. The display order is independent of these values. For example, `#/project?section=3&item=1` opens settlement details. The optional `item` selects a zero-based topic, defaults to the first and accepts `none` to close all. These links share reading position only. `src/projectTopics.ts` holds the five translations of the review guidance. `src/project.css` handles the navigation, disclosures and reduced motion. No records are fetched.
 
 The two hall links use flat illustrated cards. Hover or focus a card to lift it. In reduced motion the colour changes without movement. In portrait the cards sit below the title. Short screens use the same links as compact buttons. The illustrations in `src/quill.svg` and `src/temple.svg` are exact copies of their counterparts in `assets/system/illustrations`. The labels come from `src/i18n.ts`.
 
@@ -48,7 +54,7 @@ After a build, `npm run test:browser` includes the interrupted and delayed reque
 
 ## Interactive home scene
 
-The home scene fills the current viewport. The Council crest links home. The header contains a language selector and a wallet status button. This button only explains availability and does not request wallet access. Switch halls inside either hall.
+The home scene fills the current viewport. The Council crest links home. The header contains a language selector and a wallet status button. This button only explains availability and does not request wallet access. From the Project Council, use the crest to return home and choose the Public Forum.
 
 Once the scene is ready, a fresh home load moves the camera through the clouds for three seconds. The caption and game link fade in and the two cards enter from the lower corners. Pause, Tab or Escape during the approach reveals the links immediately. Returning from a hall skips the approach.
 

@@ -53,7 +53,7 @@ export type Copy = {
   back: string
   footer: string
   forum: Hall & { sections: [Section, Section, Section] }
-  project: Hall & { sections: [Section, Section, Section, Section] }
+  project: Hall & { related: string; sections: [Section, Section, Section, Section, Section, Section] }
 }
 
 export const messages: Record<Locale, Copy> = {
@@ -77,13 +77,16 @@ export const messages: Record<Locale, Copy> = {
       ],
     },
     project: {
+      related: '关联栏目',
       name: '项目议事厅', enter: '进入项目议事厅',
       description: '查看世界运行情况，核对项目岗位、治理决议与资金去向。',
       sections: [
         ['世界概览', '尚未连接世界，暂时无法核对部署版本、最终区块、居民数和探索进度。'],
         ['岗位与交接', '尚未读取创始记录、现任岗位与交接公示。历史创始人身份不会自动授予现任权限。'],
-        ['治理决议', '尚未读取提案、技术审核与治理批准记录。决议是否生效还需核对目标账本。'],
+        ['提案与规则', '尚未读取提案、技术审核与治理批准记录。决议是否生效还需核对目标账本。'],
         ['项目财务', '尚未核对收款账户、余额和预留。项目已发金额与实际到账需分别核实。'],
+        ['居民与土地', '世界尚未连接，暂时无法查看居民登记、土地容量和分片地图。'],
+        ['公开回应', '建议发布渠道和正式回应资格尚未确定，暂时无法核验项目回应。'],
       ],
     },
   },
@@ -107,13 +110,16 @@ export const messages: Record<Locale, Copy> = {
       ],
     },
     project: {
+      related: '關聯欄目',
       name: '專案議事廳', enter: '進入專案議事廳',
       description: '查看世界運作情形，核對專案職務、治理決議與資金流向。',
       sections: [
         ['世界概覽', '尚未連線至世界，暫時無法核對部署版本、最終確認區塊、居民數與探索進度。'],
         ['職務與交接', '尚未讀取創始紀錄、現任職務與交接公告。創始人身分不會自動授予現任權限。'],
-        ['治理決議', '尚未讀取提案、技術審核與治理核准紀錄。決議是否生效仍須核對目標帳本。'],
+        ['提案與規則', '尚未讀取提案、技術審核與治理核准紀錄。決議是否生效仍須核對目標帳本。'],
         ['專案財務', '尚未核對收款帳戶、餘額與預留款。專案已發送的金額和實際入帳金額須分別查核。'],
+        ['居民與土地', '尚未連線至世界，無法查看居民登記、土地容量和分片地圖。'],
+        ['公開回應', '建議發布管道和正式回應資格尚未確定，暫時無法核驗專案回應。'],
       ],
     },
   },
@@ -137,13 +143,16 @@ export const messages: Record<Locale, Copy> = {
       ],
     },
     project: {
+      related: '関連項目',
       name: 'プロジェクト評議会', enter: '評議会へ',
       description: 'ワールドの運営状況、担当者、決議内容、資金の流れを確認できます。',
       sections: [
         ['ワールド概要', 'ワールドに未接続のため、デプロイ済みのバージョン、確定ブロック、住民数、探索状況を確認できません。'],
         ['役職と引き継ぎ', '創設記録、現任者、引き継ぎの公告は未取得です。創設者に現在の権限が自動で付与されることはありません。'],
-        ['決議', '議案、技術審査、承認の記録は未取得です。決議の発効は対象の台帳で確認する必要があります。'],
+        ['議案と規則', '議案、技術審査、承認の記録は未取得です。決議の発効は対象の台帳で確認する必要があります。'],
         ['プロジェクト財務', '受取口座、残高、引当額は未確認です。送金額と実際の入金額は個別に照合します。'],
+        ['住民と土地', 'ワールドに未接続のため、住民登録、土地の容量、区画地図は確認できません。'],
+        ['公式回答', '提案の公開方法と回答権限が未定のため、公式回答は確認できません。'],
       ],
     },
   },
@@ -167,13 +176,16 @@ export const messages: Record<Locale, Copy> = {
       ],
     },
     project: {
+      related: 'Related sections',
       name: 'Project Council', enter: 'Enter Project Council',
       description: 'Check world activity, review project roles and decisions, and trace how funds are used.',
       sections: [
         ['World overview', 'Connect to a world to verify its deployed version, finalized block, resident count and exploration progress.'],
         ['Roles and handovers', 'Founding records, current roles and handover notices are unavailable. Founder status alone grants no current permissions.'],
-        ['Governance decisions', 'Proposals, technical reviews and approvals have yet to load. The target ledger must confirm whether a decision took effect.'],
+        ['Proposals and rules', 'Proposals, technical reviews and approvals have yet to load. The target ledger must confirm whether a decision took effect.'],
         ['Project finances', 'The receiving account, balance and reserves are unverified. Amounts sent and amounts received require separate checks.'],
+        ['Residents and land', 'Resident records, land capacity and regional maps require a connected world.'],
+        ['Public responses', 'The publication channel and authority to respond are still undecided. Official responses cannot yet be verified.'],
       ],
     },
   },
@@ -197,13 +209,16 @@ export const messages: Record<Locale, Copy> = {
       ],
     },
     project: {
+      related: '관련 항목',
       name: '프로젝트 의회', enter: '프로젝트 의회 열기',
       description: '월드 운영 현황과 프로젝트의 직책, 의결 사항, 자금 흐름을 확인하세요.',
       sections: [
         ['월드 개요', '월드에 연결되지 않아 배포 버전, 최종 확정 블록, 주민 수 및 탐험 진행률을 확인할 수 없습니다.'],
         ['직책과 인수인계', '설립 기록, 현직자 및 인수인계 공지를 아직 불러오지 않았습니다. 설립자 자격만으로 현재 권한이 부여되지는 않습니다.'],
-        ['의결 사항', '안건, 기술 검토 및 승인 기록을 아직 불러오지 않았습니다. 의결의 효력은 대상 원장에서 확인해야 합니다.'],
+        ['안건과 규칙', '안건, 기술 검토 및 승인 기록을 아직 불러오지 않았습니다. 의결의 효력은 대상 원장에서 확인해야 합니다.'],
         ['프로젝트 재정', '수취 계좌, 잔액 및 예비금은 아직 확인되지 않았습니다. 송금액과 실제 입금액은 별도로 확인해야 합니다.'],
+        ['주민과 토지', '월드에 연결되지 않아 주민 등록, 토지 규모 및 구역 지도를 볼 수 없습니다.'],
+        ['공식 답변', '제안 공개 경로와 답변 권한이 정해지지 않아 공식 답변을 확인할 수 없습니다.'],
       ],
     },
   },

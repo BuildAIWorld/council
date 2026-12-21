@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronsRight, Landmark, MessagesSquare, Unplug, Wallet } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useMatch, useSearchParams } from 'react-router-dom'
+import { ProjectCouncil, ProjectNav, projectSection } from './ProjectCouncil'
 import { Button } from './button'
 import { HeroBackground, type Entry } from './HeroBackground'
 import { gameAddress, publicAddress } from './gameAddress'
@@ -59,7 +60,8 @@ function Home({ t, first }: { t: Copy; first: boolean }) {
   )
 }
 
-function Hall({ hall, t }: { hall: (typeof halls)[number]; t: Copy }) {
+function Forum({ t }: { t: Copy }) {
+  const hall = halls[0]
   const { name, sections } = t[hall.key]
   const [params] = useSearchParams()
   const selected = sections.find((_, i) => String(i) === params.get('section')) ?? sections[0]
@@ -102,6 +104,9 @@ function Hall({ hall, t }: { hall: (typeof halls)[number]; t: Copy }) {
 
 export function App() {
   const home = useMatch('/') !== null
+  const project = useMatch('/project') !== null
+  const [params] = useSearchParams()
+  const section = projectSection(params)
   const [firstHome, setFirstHome] = useState(home)
   useEffect(() => {
     if (!home) setFirstHome(false)
@@ -112,12 +117,12 @@ export function App() {
   const logo = (
     <>
       <img className="emblem" src={emblem} alt="" />
-      <img className="wordmark" src={wordmark} alt={brand} />
+      {project ? <span>{t.project.name}</span> : <img className="wordmark" src={wordmark} alt={brand} />}
     </>
   )
   return (
     <>
-      <header className={home ? 'overlay' : 'masthead'}>
+      <header className={home ? 'overlay' : project ? 'council-bar' : 'masthead'}>
         <div className="bar">
           {website ? (
             <a href={website} className="brand" referrerPolicy="no-referrer" aria-label={`My AI World — ${t.home}`}>
@@ -128,6 +133,7 @@ export function App() {
               {logo}
             </Link>
           )}
+          {project && <ProjectNav t={t} section={section} />}
           <div className="tools">
             <Language {...language} />
             <button
@@ -149,9 +155,8 @@ export function App() {
       <main>
         <Routes>
           <Route path="/" element={<Home t={t} first={firstHome} />} />
-          {halls.map((hall) => (
-            <Route key={hall.path} path={hall.path} element={<Hall hall={hall} t={t} />} />
-          ))}
+          <Route path="/forum" element={<Forum t={t} />} />
+          <Route path="/project" element={<ProjectCouncil t={t} locale={language.locale} section={section} />} />
           <Route
             path="*"
             element={

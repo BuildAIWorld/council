@@ -62,3 +62,16 @@ test('the public site link has no local fallback and accepts only HTTPS', async 
   for (const url of [undefined, 'https://localhost', 'http://site.test', 'https://u:p@site.test', '//site.test'])
     assert.equal(publicAddress(url), undefined)
 })
+
+test('project navbar keeps old links and goes home to change halls', () => {
+  const sections = ['World overview', 'Roles and handovers', 'Proposals and rules',
+    'Project finances', 'Residents and land', 'Public responses']
+  sections.forEach((name, id) => {
+    const html = render('/project?section=' + id + '&item=2')
+    assert.ok(html.includes('aria-live="polite">' + name + '</h1>'))
+    assert.match(html, /aria-expanded="true" aria-controls="topic-2"/)
+    assert.match(html, /href="\/"/)
+    assert.doesNotMatch(html, /href="\/forum"/)
+    assert.equal(html.match(/aria-current="page"/g)?.length, 1)
+  })
+})
