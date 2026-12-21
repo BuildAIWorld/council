@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144">
+  <defs>
+    <path id="star" d="M0-7 1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8Z"/>
+    <g id="sprig">
+      <path d="M60 130Q14 116 16 74" fill="none" stroke="#61bea9" stroke-width="1.5"/>
+      <path d="M21 96Q10 86 10 77Q19 83 21 96M25 104Q13 103 7 93Q20 95 25 104M35 116Q18 115 13 107Q27 106 35 116M49 126Q34 130 24 122Q38 119 49 126M27 107Q21 96 26 85Q32 97 27 107M36 116Q29 107 33 99Q40 107 36 116M50 125Q39 118 43 112Q50 117 50 125"/>
+    </g>
+  </defs>
+  <circle cx="80" cy="71" r="54" fill="#155668"/>
+  <g fill="none" stroke="#65c7bf">
+    <path d="M22 73A58 58 0 0 1 138 73M18 61A63 63 0 0 1 57 13M103 13A63 63 0 0 1 142 61"/>
+    <path d="M33 56 49 60 58 44 66 48" stroke-dasharray="2 2"/>
+  </g>
+  <g fill="#ffdf91">
+    <use href="#star" x="80" y="8"/>
+    <use href="#star" x="45" y="39"/>
+    <use href="#star" x="14" y="64"/>
+    <use href="#star" x="146" y="64"/>
+    <use href="#star" x="122" y="71"/>
+    <circle cx="49" cy="60" r="2"/><circle cx="58" cy="44" r="2"/><circle cx="95" cy="31" r="2"/>
+    <path d="M75 25A17 17 0 1 0 91 49 18 18 0 0 1 75 25"/>
+  </g>
+  <g fill="#6ad6bb"><use href="#sprig"/><use href="#sprig" transform="translate(160) scale(-1 1)"/></g>
+  <!-- Scroll, rolled edges and seal -->
+  <path fill="#e8993a" d="M38 83Q34 70 45 69H100Q111 69 108 83Z"/>
+  <path fill="#ffedb4" d="M43 69Q54 70 48 89L43 110H104L112 77Q113 70 105 69Z"/>
+  <path fill="#fac366" d="M43 69Q54 70 48 89L43 110H53L59 82Q61 76 58 74H103Q106 69 112 69Z"/>
+  <path fill="#df8c32" d="M104 86H115L119 78Q121 70 112 69Q106 69 104 78Z"/>
+  <path fill="#ffd677" d="M43 101Q31 111 47 116H106Q96 111 105 101Z"/>
+  <path fill="#ffedb4" d="M49 106Q46 114 56 116H106Q101 112 103 106Z"/>
+  <path stroke="#b87c40" stroke-width="2" stroke-linecap="round" d="M60 84H69M58 90H66M56 96H79"/>
+  <path fill="#ed6743" d="M86 103H96L97 119 91 115 84 119Z"/>
+  <circle cx="91" cy="103" r="7" fill="#bd472e"/><circle cx="91" cy="103" r="4" fill="#ff9954"/>
+  <!-- Split vane -->
+  <path fill="#72e3d2" d="M74 78Q74 54 93 40L92 52 100 35Q111 28 132 22L124 42 106 52 122 48Q116 60 104 65L93 66 101 69Q90 76 74 78Z"/>
+  <path fill="#35acb4" d="M74 78 132 22 124 42 106 52 122 48Q116 60 104 65L93 66 101 69Z"/>
+  <path fill="#c6fff1" d="M74 78Q74 54 93 40L92 51 100 35Q111 28 132 22L102 39 89 57 88 50Z"/>
+  <path fill="#fff7dc" d="M66 94Q74 68 118 34Q80 69 70 92Z"/>
+  <path fill="#ecad48" d="M66 94 69 83 75 87Z"/>
+  <path stroke="#f8da8d" fill="none" d="M52 132H72L80 127 88 132H108M72 132 80 137 88 132"/>
+  <use href="#star" fill="#f8da8d" transform="translate(80 132) scale(.56)"/>
+</svg>

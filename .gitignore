@@ -24,3 +24,6 @@ mnemonic-seed.txt.*
 *.pem
 *.p12
 *.pfx
+
+# Local design review
+.hallmark/

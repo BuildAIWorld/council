@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#070e21" />
+    <link rel="icon" href="/src/logo.svg" />
+    <meta name="description" content="Explore community suggestions and project decisions in My AI World." />
+    <title>Our World Council · My AI World</title>
+    <!-- This first view also works while the application bundle is still in transit. -->
+    <style>
+      /* Hallmark · shape: solar crest · genre: atmospheric · theme: custom · redesign: full · job: try · idea: "The island glows in the sky before the camera arrives." · vibe: "dawn above the clouds"
+       * paper: oklch(18% .04 220) · accent: oklch(84% .15 79) · display: system-ui · body: system-ui · hero: island · nav: none · footer: none · imagery: the product · signature: rotating rays
+       * axes: dark/roman-sans/warm · posture: chromatic · contrast: pass · fold: pass */
+      /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: H, wait feedback starts before the app bundle */
+      :root {
+        --launch-night: #061327;
+        --launch-blue: #103552;
+        --launch-rim: #4293bd59;
+        --launch-glow: #ff9d383d;
+        --launch-gold: #ffda8a;
+        --launch-snow: #f1fbff;
+        --launch-mask: #000;
+        --launch-type: system-ui, sans-serif;
+      }
+      html, body { overflow-x: clip }
+      body { margin: 0; background: var(--launch-night); color: var(--launch-snow) }
+      .boot, .starlight { position: absolute; inset: 0; overflow: clip }
+      .boot { min-height: 100dvh; touch-action: pan-y }
+      .starlight {
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 38% 48% at 50% 45%, var(--launch-glow), transparent 83%),
+          radial-gradient(ellipse 94% 68% at 50% 108%, var(--launch-rim), transparent 90%),
+          linear-gradient(var(--launch-night), var(--launch-blue) 57%, var(--launch-night));
+      }
+      .starlight::before, .starlight::after {
+        content: ""; position: absolute; inset: -35%;
+        background:
+          radial-gradient(1.4px circle, var(--launch-snow), transparent) 0 0 / 107px 151px,
+          radial-gradient(1.8px circle, var(--launch-gold), transparent) 13px 41px / 239px 179px,
+          radial-gradient(1px circle, var(--launch-snow), transparent) 7px 8px / 61px 97px,
+          radial-gradient(1.5px circle, var(--launch-snow), transparent) 96px 5px / 167px 289px;
+        transform: rotate(-16deg);
+      }
+      .starlight::after { transform: rotate(27deg) scale(.84); opacity: .65 }
+      .beacon {
+        position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%);
+        display: grid; place-items: center; width: clamp(128px, 26vmin, 224px); aspect-ratio: 1;
+      }
+      .beacon::before, .beacon::after {
+        content: ""; position: absolute; inset: 0;
+        background: repeating-conic-gradient(from -1deg, var(--launch-gold) 0deg 1deg, transparent 1deg 15deg);
+        mask-image: radial-gradient(closest-side, transparent 38%, var(--launch-mask) 56%, transparent 96%);
+      }
+      .beacon::after { inset: 13%; transform: rotate(7.5deg); opacity: .65 }
+      .beacon img { width: 48%; height: auto; position: relative; z-index: 1 }
+      .boot-retry {
+        position: absolute; top: 64%; left: 50%; transform: translateX(-50%);
+        background: var(--launch-night); color: var(--launch-gold); border: 1px solid currentColor;
+        font: 600 1rem var(--launch-type); padding: 12px 24px; border-radius: 12px; cursor: pointer;
+      }
+      .boot-retry:active { background: var(--launch-blue) }
+      .boot-retry:disabled { color: var(--launch-snow); background: var(--launch-blue); cursor: wait }
+      .boot-retry:focus-visible { outline: 3px solid var(--launch-snow); outline-offset: 4px }
+      @media (prefers-reduced-motion: no-preference) {
+        .beacon::before { animation: daylight 20s linear infinite }
+        .beacon img { animation: drift 2.4s ease-in-out infinite alternate }
+        .starlight::before { animation: flicker 4s ease-in-out infinite alternate }
+      }
+      @keyframes daylight { to { transform: rotate(360deg) } }
+      @keyframes drift { to { transform: translateY(-7%) } }
+      @keyframes flicker { to { opacity: .48; transform: rotate(-16deg) translateY(-24px) } }
+    </style>
+  </head>
+  <body>
+    <noscript><style>.boot { display: none }</style><h1>My AI World Council</h1><p>Enable JavaScript to visit the Public Forum or Project Council.</p></noscript>
+    <div id="root">
+      <div class="boot">
+        <div class="starlight"></div>
+        <div class="beacon"><img src="/src/logo.svg?inline" alt="My AI World Council" width="88" height="88" /></div>
+        <button class="boot-retry" hidden>Reload</button>
+      </div>
+    </div>
+    <script>
+      setTimeout(() => {
+        const retry = document.querySelector('.boot-retry')
+        if (!retry) return
+        retry.addEventListener('click', () => {
+          retry.disabled = true
+          location.reload()
+        })
+        const lang = navigator.language
+        if (/^zh/i.test(lang)) retry.textContent = /TW|HK|MO|Hant/i.test(lang) ? '重新載入' : '重新加载'
+        if (/^ko/i.test(lang)) retry.textContent = '새로고침'
+        if (/^ja/i.test(lang)) retry.textContent = '再読み込み'
+        retry.hidden = false
+      }, 8000)
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

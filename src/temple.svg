@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 144">
+  <defs>
+    <path id="star" d="M0-7 1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8Z"/>
+    <path id="ray" d="M80 18 82 42H78Z"/>
+    <g id="column">
+      <path fill="#ffe9a4" d="M-4 70H4L5 103H-5Z"/>
+      <path fill="#f7af4a" d="M1 70H4L5 103H1Z"/>
+      <path fill="#fff8d1" d="M-6 69H6V74H-6ZM-6 100H6V104H-6Z"/>
+      <path fill="#df8130" d="M-5 74H5V77H-5Z"/>
+    </g>
+    <g id="laurel">
+      <path stroke="#ffc158" fill="none" stroke-width="1.6" d="M62 129Q20 124 14 75"/>
+      <path d="M20 97Q20 84 27 78Q29 89 20 97M26 109Q26 98 32 90Q37 101 26 109M37 119Q35 109 39 106L44 123M49 126Q39 129 29 125Q37 120 49 126M36 119Q22 119 15 111Q30 111 36 119M25 108Q13 105 9 96Q22 98 25 108M18 93Q8 90 7 80Q15 84 18 93"/>
+    </g>
+  </defs>
+  <circle cx="80" cy="71" r="54" fill="#9c4933"/>
+  <g fill="none" stroke="#ffb251">
+    <path d="M22 73A58 58 0 0 1 138 73M18 61A63 63 0 0 1 57 13M103 13A63 63 0 0 1 142 61"/>
+    <circle cx="80" cy="62" r="32"/>
+  </g>
+  <g fill="#ffcb58">
+    <use href="#ray"/><use href="#ray" transform="rotate(18 80 62)"/><use href="#ray" transform="rotate(-18 80 62)"/>
+    <use href="#ray" transform="rotate(36 80 62)"/><use href="#ray" transform="rotate(-36 80 62)"/>
+    <use href="#ray" transform="rotate(54 80 62)"/><use href="#ray" transform="rotate(-54 80 62)"/>
+    <use href="#ray" transform="rotate(72 80 62)"/><use href="#ray" transform="rotate(-72 80 62)"/>
+    <circle cx="80" cy="62" r="27"/>
+    <use href="#laurel"/><use href="#laurel" transform="translate(160) scale(-1 1)"/>
+  </g>
+  <g fill="#fff0ae">
+    <circle cx="80" cy="62" r="22"/>
+    <use href="#star" x="80" y="8"/>
+    <use href="#star" x="14" y="64"/><use href="#star" x="146" y="64"/>
+    <use href="#star" x="30" y="49"/><use href="#star" x="130" y="49"/>
+  </g>
+  <!-- Pediment and recessed doorway -->
+  <path fill="#633038" d="M48 62H112V104H48Z"/>
+  <path fill="#ffc55e" d="M73 103V89A7 7 0 0 1 87 89V103Z"/>
+  <path fill="#fff9c8" d="M77 103V90A3 3 0 0 1 83 90V103Z"/>
+  <use href="#column" x="49"/><use href="#column" x="66"/>
+  <use href="#column" x="94"/><use href="#column" x="111"/>
+  <path fill="#e88c31" d="M39 61H121V68H39ZM42 68H118V71H42Z"/>
+  <path fill="#fff3bb" d="M35 61 80 40 125 61V65H35Z"/>
+  <path fill="#ad4831" d="M49 60 80 46 111 60Z"/>
+  <path fill="#ffbd40" d="M58 59 73 54 69 59ZM102 59 87 54 91 59Z"/>
+  <use href="#star" fill="#fff8ca" x="80" y="55"/>
+  <path fill="#ffe093" d="M40 103H120V107H40ZM36 108H124V112H36ZM32 113H128L122 117H38Z"/>
+  <path stroke="#ffcf77" fill="none" d="M52 132H72L80 127 88 132H108M72 132 80 137 88 132"/>
+  <use href="#star" fill="#ffcf77" transform="translate(80 132) scale(.56)"/>
+</svg>

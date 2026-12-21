@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -7 621 68">
+  <defs>
+    <g id="name" fill-rule="evenodd">
+      <path d="M6 51V10H19L28 28 37 10H50V51H39V28L31 44H25L17 28V51Z"/>
+      <path d="M52 16H64L71 29 78 16H90L76 39V51H65V39Z"/>
+      <g transform="translate(13)">
+      <path d="M157 10H169L174 36 181 14H191L198 36 203 10H215L205 51H192L186 32 180 51H167Z"/>
+      <path d="M217 24 225 16H245L252 24V44L245 51H224L217 44ZM228 27V40L230 42H239L241 40V27L239 25H230Z"/>
+      <path d="M256 51V16H282L288 22V35L282 40 290 51H277L270 41H267V51ZM267 25V33H275L277 31V27L275 25Z"/>
+      <path d="M293 16H304V42H318V51H293Z" transform="translate(-1)"/>
+      </g>
+    </g>
+    <g id="ai" transform="translate(4)" fill-rule="evenodd">
+      <path d="M93 51 108 9H124L139 51H126L124 44H107L105 51ZM110 35H121L115.5 19Z"/>
+      <path d="M142 9H154V51H142Z"/>
+    </g>
+    <g id="logo">
+      <use xlink:href="#name"/><use xlink:href="#ai"/>
+      <path transform="translate(13)" fill-rule="evenodd" d="M320 16H344L353 25V42L344 51H320ZM331 25V42H339L342 39V28L339 25Z"/>
+    </g>
+    <g id="council" transform="translate(378 51) scale(1.25) translate(-378 -51)" fill-rule="evenodd">
+      <path d="M411 10H387L378 19V42L387 51H411V41H393L390 38V23L393 20H411Z"/>
+      <path d="M414 24 422 16H442L449 24V44L442 51H421L414 44ZM425 27V40L427 42H436L438 40V27L436 25H427Z"/>
+      <path d="M453 16H464V39L467 42H474L477 39V16H488V44L481 51H460L453 44Z"/>
+      <path d="M492 51V16H503L515 34V16H526V51H515L503 33V51Z"/>
+      <path d="M559 16H537L530 23V44L537 51H559V42H544L541 39V28L544 25H559Z"/>
+      <path d="M563 16H574V51H563ZM579 16H590V42H604V51H579Z"/>
+    </g>
+  </defs>
+  <g transform="translate(9 0) scale(.915 1) skewX(-8)" stroke-linejoin="round">
+    <g stroke="#171a30" stroke-width="9">
+      <use xlink:href="#logo"/><use xlink:href="#council"/>
+    </g>
+    <use xlink:href="#logo" fill="#fff4ce"/>
+    <use xlink:href="#ai" fill="#ffb522"/>
+    <use xlink:href="#council" fill="#ffbf36"/>
+  </g>
+</svg>

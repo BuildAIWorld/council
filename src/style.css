@@ -1,0 +1,300 @@
+/* Hallmark · shape: Olympus amphitheatre · genre: atmospheric · theme: custom · redesign: full · job: try · idea: "Visitors see the world from the same circle as its guardians." · vibe: "sunlit mythical ocean above the clouds"
+ * paper: oklch(97% .015 196) · accent: oklch(84% .15 79) · display: Songti SC · body: Inter · hero: live 3D stage · nav: golden island · footer: interior only · imagery: the product · signature: six guardians respond while the visitor turns their planet
+ * axes: light/roman-serif/cool · posture: chromatic · contrast: pass · fold: pass */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: H, moved the two illustrated links outside the planet’s drag area */
+/* Hallmark · dropped the home nav and footer · full viewport requested, both halls remain directly accessible */
+/* Hallmark · reworded "Public Forum" to "Enter Public Forum" · 58, the link carries the heading */
+/* Hallmark · reworded "Project Council" to "Enter Project Council" · 58, the link carries the heading */
+/* Hallmark · dropped hatch, mist, pine · SVG definition IDs retired with the illustration */
+/* Hallmark · hero-review: in-thread · 2 resolved · finish-review: in-thread · width and motion checked */
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css";
+@theme inline { --color-primary: var(--primary); }
+body { background: var(--color-paper); color: var(--deep) }
+#root { min-height: 100svh; display: flex; flex-direction: column }
+.wrap { width: min(93.8%, 1440px); margin-inline: auto }
+header { position: relative; z-index: 2 }
+.overlay { position: absolute; inset: 0 0 auto; pointer-events: none }
+.masthead { background: var(--night); padding-bottom: var(--screen-top) }
+.bar, .brand, .language, .tools, .portals, .portal, .motion, .wallet, .hall-links { display: flex; align-items: center }
+.bar {
+  padding: var(--screen-top) max(env(safe-area-inset-right), var(--screen-pad)) 0 max(env(safe-area-inset-left), var(--screen-pad));
+  justify-content: space-between;
+}
+.brand, .tools { pointer-events: auto; gap: var(--space-xs) }
+.emblem { width: clamp(42px, 4.2vw, 68px) }
+.wordmark { width: clamp(222px, 22.5vw, 370px) }
+.tools { gap: var(--space-sm); color: var(--ivory) }
+.language, .wallet, .motion {
+  min-height: 44px; border-radius: var(--radius-pill); color: var(--ivory); background: var(--toolbar);
+}
+.language { position: relative; gap: var(--space-xs); padding-inline: var(--space-md); font-size: var(--text-sm); font-weight: 600 }
+.language select { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0 }
+.wallet, .motion { width: 44px; justify-content: center; cursor: pointer }
+.wallet { color: var(--sun) }
+.language:hover, .wallet:hover, .motion:hover, .wallet:has(+ :popover-open) { background: var(--toolbar-active) }
+.language:focus-within, header :focus-visible, .hero :focus-visible { outline: 3px solid var(--sun); outline-offset: 4px }
+#wallet-status {
+  position: fixed; inset: calc(var(--screen-top) + 64px) max(env(safe-area-inset-right), var(--screen-pad)) auto auto;
+  margin: 0; padding: var(--space-lg); width: min(320px, 90%);
+  color: var(--ivory); background: var(--night); border: none; border-radius: 16px;
+  font-size: var(--text-sm);
+}
+#wallet-status strong { color: var(--sun); font-size: var(--text-md) }
+#wallet-status p { margin-top: var(--space-xs) }
+main { flex: 1; min-width: 0 }
+html:has(.hero), body:has(.hero) {
+  overscroll-behavior-y: none; touch-action: pan-y; background: var(--deep-night); color: var(--ivory);
+}
+html:has(.hero[data-fit]), body:has(.hero[data-fit]) { overflow-y: clip }
+.hero[data-fit] { touch-action: none }
+.hero {
+  overflow: clip;
+  position: relative; isolation: isolate; display: flex; align-items: flex-end; justify-content: center;
+  min-height: max(100dvh, 320px);
+  color: var(--ivory); text-align: center; background: var(--deep-night);
+  padding: 54dvh var(--space-md) max(env(safe-area-inset-bottom), 6dvh);
+}
+.panorama {
+  position: absolute; inset: 0; z-index: -1; overflow: clip;
+  background: var(--ocean);
+}
+.panorama picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 48% }
+.panorama canvas { position: relative; display: block; width: 100%; height: 100%; touch-action: pan-y; opacity: 0 }
+.panorama[data-scene="active"] canvas { opacity: 1 }
+.hero[data-entry="approach"] .invitation { visibility: hidden }
+.hero[data-entry="approach"] .panorama { background: var(--deep-night); color: var(--ivory) }
+@media (prefers-reduced-motion: no-preference) {
+  .hero[data-entry="approach"] .panorama[data-scene="active"] canvas { animation: welcome var(--dur-long) ease-out backwards }
+  .hero[data-entry="arrive"] :is(.caption, .play-game) { animation: welcome 720ms ease-out backwards }
+  .hero[data-entry="arrive"] .portal { animation: deal 800ms var(--ease-out) backwards }
+}
+@keyframes welcome { from { opacity: 0 } }
+@keyframes deal {
+  from { translate: var(--arrival-x) 110%; opacity: 0 }
+  55% { opacity: 1 }
+  to { translate: 0 0 }
+}
+.panorama::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 38% 25% at 0 0, var(--sky-shadow), transparent),
+    radial-gradient(ellipse 38% 25% at 100% 0, var(--sky-shadow), transparent),
+    linear-gradient(transparent 48%,var(--dusk) 58%, var(--eclipse) 78%, var(--deep-night) 107%);
+}
+.panorama:is([data-scene="active"], :has(picture)) .starlight::before { animation: none }
+.beacon { pointer-events: none }
+.beacon [role="status"] {
+  position: absolute; top: 100%; width: max-content; max-width: 85vw;
+  font-size: var(--text-md); color: var(--ivory); font-weight: 600;
+}
+.skip {
+  position: absolute; inset-inline-start: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; justify-content: center; gap: var(--space-xs);
+  min-height: 44px; padding-inline: var(--space-md); cursor: pointer;
+  background: var(--toolbar); color: var(--sun); border-radius: 12px; font-size: var(--text-sm);
+}
+.skip:hover { background: var(--toolbar-active) }
+.motion, .skip { bottom: max(env(safe-area-inset-bottom), var(--space-lg)) }
+.motion { position: absolute; right: var(--screen-pad); border-radius: 50% }
+/* The centre stays transparent to pointer events so it cannot intercept a drag. */
+.invitation {
+  --card: clamp(132px, min(16vw, 22dvh), 216px);
+  width: min(79%, 1280px); margin-inline: auto; pointer-events: none;
+  display: grid; align-items: center; gap: var(--space-md) var(--space-lg);
+  grid-template-columns: var(--card) minmax(0, 1fr) var(--card);
+}
+.caption { grid-column: 2; grid-row: 1; align-self: end }
+.play-game {
+  grid-column: 2; grid-row: 2; align-self: start; justify-self: center;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
+  position: relative; isolation: isolate; min-height: 54px; padding: var(--space-xs) var(--space-lg) var(--space-sm) 0;
+  font-weight: 800; font-size: clamp(15px, 1.2vw, 19px); line-height: 1.25;
+  color: var(--game-ink); pointer-events: auto;
+}
+/* Only the button face and base are clipped. The island and focus ring extend past them. */
+a.play-game {
+  --cut: 14px;
+  --bevel: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  --lift: 0px;
+}
+a.play-game::before, a.play-game::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; clip-path: var(--bevel);
+}
+a.play-game::before {
+  background: linear-gradient(110deg, var(--game-base) 75%, var(--game-edge) 75%, var(--game-base));
+}
+a.play-game::after {
+  bottom: 5px;
+  background:
+    linear-gradient(115deg, transparent 79%, var(--game-facet) 79% 82%, transparent 82% 84%, var(--game-facet) 84% 85%, transparent 85%),
+    linear-gradient(110deg, var(--game-mint), var(--game-grass) 54%, var(--game-aqua));
+  box-shadow: inset 0 3px var(--game-light), inset 0 -2px var(--game-edge);
+}
+.game-emblem {
+  width: clamp(64px, 4.9vw, 80px); margin: -20px 0 -20px calc(-1 * var(--space-sm)); flex: none;
+}
+.play-game svg { flex: none; margin-left: var(--space-sm) }
+a.play-game:where(:hover,:focus-visible) { --lift: -2px; --game-mint: var(--game-light) }
+a.play-game:active { --lift: 4px; --game-mint: var(--game-aqua) }
+.play-game[aria-disabled] {
+  background: var(--toolbar); color: var(--ivory); padding: var(--space-sm) var(--space-lg); font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  a.play-game::after, a.play-game > * {
+    transform: translateY(var(--lift)); transition: transform var(--dur-micro) var(--ease-out);
+  }
+  a.play-game:is(:hover,:focus-visible):not(:active) .game-emblem { transform: translateY(-5px) rotate(-5deg) }
+  a.play-game:is(:hover,:focus-visible):not(:active) svg { transform: translate(4px, -2px) }
+}
+h1,h2 { font-weight: 700; color: inherit; line-height: 1.13 }
+.hero h1 { font-size: clamp(28px, min(4vw, 7dvh), 64px); color: var(--sun) }
+.invitation p {
+  margin: clamp(var(--space-xs),1.6dvh,20px) auto 0; text-wrap: balance;
+  font-size: clamp(15px, min(1.4vw, 2.45dvh), 22px);
+}
+.portals { display: contents }
+.portal {
+  position: relative; isolation: isolate; grid-row: 1 / 3; flex-direction: column; justify-content: center;
+  width: var(--card); aspect-ratio: 4/5; min-width: 0;
+  background: var(--face); color: var(--ivory); border: 2px solid var(--accent); border-radius: 18px;
+  padding: 6% 5% 7%; font-size: clamp(14px, min(1.35vw, 2.12dvh), 20px);
+  font-weight: 650; line-height: 1.3; text-wrap: balance; pointer-events: auto;
+}
+.forum { --arrival-x: -135%; --face: var(--forum); --active: var(--forum-active); --accent: var(--jade); --lean: -4deg; grid-column: 1 }
+.project { --arrival-x: 135%; --face: var(--project); --active: var(--project-active); --accent: var(--gold); --lean: 4deg; grid-column: 3 }
+.portal::before {
+  content: ""; position: absolute; inset: 5px; border: 1px solid var(--accent); border-radius: 12px;
+  opacity: .54; pointer-events: none;
+}
+.arcana { width: 91%; min-height: 0; object-fit: contain; margin-bottom: 4% }
+.portal span { max-width: 96% }
+.portal svg { display: none }
+.portal:where(:hover,:active,:focus-visible) { background: var(--active) }
+.portal:where(:hover,:focus-visible)::before { opacity: 1 }
+@media (prefers-reduced-motion: no-preference) {
+  .portal, .arcana { transition: transform var(--dur-long) var(--ease-out) }
+  .portal::before { transition: opacity var(--dur-short) var(--ease-out) }
+  .portal { transform: rotate(var(--lean)) }
+  .portal:focus-visible { transform: translateY(-5%) }
+  .portal:focus-visible .arcana { transform: translateY(-3%) scale(1.06) }
+  @media (hover: hover) {
+    .portal:hover { transform: translateY(-5%) }
+    .portal:hover .arcana { transform: translateY(-3%) scale(1.06) }
+    /* Keep the tilted card's former edges interactive while it lifts and straightens. */
+    .portal:hover::after { content: ""; position: absolute; inset: 0 -5% -9% }
+  }
+  .portal:active { transform: scale(.97); transition-duration: var(--dur-micro) }
+}
+a:active { opacity: .86 }
+button:disabled { cursor: not-allowed; background: var(--color-rule); color: var(--color-muted) }
+.detail { max-width: 1080px; padding-block: var(--space-xl) }
+.hall-links { gap: var(--space-lg); margin-bottom: var(--space-xl) }
+.hall-links a { padding-bottom: var(--space-xs); border-bottom: 2px solid transparent; font-size: var(--text-sm); font-weight: 600 }
+.hall-links a:hover, .hall-links .active { color: var(--primary); border-color: currentColor }
+.detail h1 { font-size: var(--text-section); margin-bottom: var(--space-md) }
+.panel { background: var(--color-paper-2); border: 1px solid var(--color-rule); padding: var(--space-lg); margin-top: var(--space-lg); border-radius: 16px }
+.panel h2 { font-size: var(--text-xl) }
+footer { color: var(--color-muted); font-size: var(--text-sm); padding-block: var(--space-md) }
+:lang(ko) { word-break: keep-all }
+@media (max-width: 920px) {
+  .invitation { width: calc(100% - 104px); gap: var(--space-sm) }
+  .hero { padding-bottom: max(env(safe-area-inset-bottom), 7dvh) }
+  .motion { right: var(--space-sm); bottom: max(env(safe-area-inset-bottom),var(--space-xs)) }
+}
+@media (max-width: 700px), (max-height: 520px) {
+  .brand,.tools { gap: var(--space-2xs) }
+  .language { padding-inline: var(--space-sm); gap: var(--space-2xs) }
+  .emblem { width: 36px }
+  .wordmark { width: clamp(136px, 45vw, 210px) }
+  .detail { padding-block: var(--space-lg) }
+  .detail h1 { font-size: clamp(26px, 7.8vw, 40px) }
+}
+@media (max-width: 510px) {
+  .language span:nth-child(2) { position: absolute; clip-path: inset(50%) }
+  .bar { padding-inline: max(env(safe-area-inset-left), var(--space-sm)) max(env(safe-area-inset-right), var(--space-sm)) }
+}
+/* Keep both cards side by side below the caption in portrait. */
+@media (max-aspect-ratio: 1/1), (max-width: 700px) {
+  .hero { padding-top: 48dvh; padding-bottom: max(var(--space-md), env(safe-area-inset-bottom)) }
+  .panorama::after { background: linear-gradient(var(--sky-shadow), transparent 15%, transparent 46%, var(--eclipse) 68%, var(--deep-night) 105%) }
+  .invitation {
+    --card: min(37vw, 17dvh, 188px);
+    width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md) clamp(var(--space-md), 2.4dvh, 28px);
+  }
+  .caption { grid-column: 1 / -1 }
+  .play-game {
+    grid-column: 1 / -1; grid-row: 3; padding-inline: 0 var(--space-sm);
+    min-height: 46px; max-width: calc(100% - 88px); font-size: var(--text-sm); gap: var(--space-2xs);
+  }
+  .game-emblem { width: 54px; margin-left: calc(-1 * var(--space-xs)) }
+  .play-game svg { width: 18px; margin-left: var(--space-2xs) }
+  .motion { bottom: max(var(--space-md), env(safe-area-inset-bottom)) }
+  .hero h1 { font-size: clamp(24px, min(8.5vw, 4.6dvh), 52px) }
+  .invitation p { margin-top: var(--space-xs); line-height: 1.4; font-size: clamp(13px, min(3.9vw, 1.95dvh), 18px) }
+  .portal {
+    grid-row: 2; padding: var(--space-xs) var(--space-xs) var(--space-sm); aspect-ratio: 5/6; border-radius: 15px;
+    font-size: clamp(13px, min(3.65vw, 1.95dvh), 18px);
+  }
+  .forum { justify-self: end }
+  .project { grid-column: 2 }
+  .arcana { width: 90%; margin-bottom: 2% }
+}
+@media (max-width: 700px) and (max-height: 740px) {
+  .invitation { --card: min(40vw, 130px); gap: var(--space-sm) var(--space-md) }
+  .portal { aspect-ratio: 12/13 }
+  .invitation p { margin-top: var(--space-2xs) }
+}
+@media (max-width: 700px) and (max-height: 619px), (max-height: 490px) {
+  .hero { padding-top: 47dvh }
+  .invitation { width: 100%; display: flex; flex-direction: column; gap: var(--space-sm) }
+  .caption, .play-game { align-self: center }
+  .play-game { order: 3; min-height: 46px }
+  .hero h1 { font-size: clamp(23px, min(7.8vw, 7.6dvh), 34px) }
+  .invitation p { font-size: var(--text-sm); margin-top: var(--space-2xs); line-height: 1.32 }
+  .portals { display: flex; gap: var(--space-xs); width: min(100%, 442px); align-items: stretch }
+  .portal {
+    width: 50%; aspect-ratio: auto; min-height: 46px; border: none; border-radius: var(--radius-pill);
+    flex-direction: row; padding: var(--space-xs); font-size: var(--text-sm); gap: var(--space-xs);
+  }
+  .portal, .portal:hover, .portal:focus-visible { transform: none }
+  .portal::before, .portal::after, .arcana { display: none }
+  .portal svg { display: block; flex-shrink: 0 }
+  .forum { --face: var(--jade); --active: var(--ivory); color: var(--night) }
+  .project { --face: var(--gold); --active: var(--sun); color: var(--night) }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .hero { padding: 46dvh var(--space-2xl) 4dvh }
+  .invitation {
+    display: grid; gap: var(--space-xs); max-width: 730px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+  .caption { grid-column: 1 / -1 }
+  .portals { display: contents }
+  .portal, .play-game {
+    grid-row: 2; align-self: stretch; max-width: none; width: 100%; padding: var(--space-xs);
+    font-size: var(--text-sm); gap: var(--space-2xs); text-wrap: balance;
+  }
+  a.play-game { --game-facet: transparent }
+  .play-game { grid-column: 2; padding: var(--space-xs) var(--space-xs) var(--space-sm) var(--space-2xs) }
+  .play-game svg { display: none }
+  .game-emblem { width: 48px; margin-left: calc(-1 * var(--space-2xs)) }
+  .project { grid-column: 3 }
+  .motion { bottom: max(var(--space-sm), env(safe-area-inset-bottom)) }
+}
+@media (max-width: 700px) and (max-height: 490px) and (orientation: landscape) {
+  .portal, .play-game { font-size: var(--text-xs) }
+  .invitation p { font-size: var(--text-xs) }
+}
+@media (max-width: 350px) {
+  .wordmark { width: 40vw }
+  .play-game, .portal { font-size: var(--text-xs); gap: var(--space-2xs) }
+  .play-game { padding-right: var(--space-xs); max-width: calc(100% - 80px); margin-right: var(--space-md) }
+}
+
+@media (max-width: 410px), (max-height: 490px) and (max-width: 700px) {
+  a.play-game { --game-facet: transparent }
+  .play-game svg { display: none }
+  .game-emblem { width: 46px }
+}
