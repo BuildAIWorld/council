@@ -27,3 +27,6 @@ mnemonic-seed.txt.*
 
 # Local design review
 .hallmark/
+
+# Local Vara Council build only
+dist-council/

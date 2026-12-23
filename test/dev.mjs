@@ -1,0 +1,163 @@
+// Read-only integration against the local SDK build and the current ten-program world.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { existsSync, readFileSync } from 'node:fs'
+
+const base = 'http://127.0.0.1:4178/#/project'
+const sdk = process.env.MAW_FOUNDATION_SDK_DIR || process.env.COUNCIL_SDK_DIR || '../blockchain/vara/dist'
+const [pin] = JSON.parse(readFileSync(sdk + '/foundation.council.json', 'utf8'))
+const game = JSON.parse(readFileSync(sdk + '/foundation.world.json', 'utf8'))
+assert.equal(pin.block, game.first)
+assert.equal(pin.root.origin, game.world)
+assert.equal(pin.root.address, game.registry)
+const browser = await chromium.launch({ channel: 'chrome' })
+let page
+try {
+  page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 800 } })
+  page.setDefaultTimeout(10000)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('request', (r) => {
+    if (!r.url().startsWith('http://127.0.0.1:4178/')) errors.push(r.url())
+  })
+  let disconnected = false
+  await page.routeWebSocket('**', (ws) => {
+    assert.equal(new URL(ws.url()).origin, 'ws://127.0.0.1:9944')
+    if (disconnected) void ws.close()
+    else ws.connectToServer()
+  })
+  await page.goto(base.split('#')[0])
+  const play = page.locator('a.play-game')
+  assert.equal(await play.getAttribute('href'), 'http://127.0.0.1:4177/#/vara')
+  await page.goto(base)
+  const title = page.locator('.dashboard h1')
+  const world = page.locator('.dashline select')
+  const tabs = page.locator('.council-tabs a')
+  const stats = page.locator('.indicators strong')
+  await stats.first().waitFor()
+  const first = await world.inputValue()
+  assert.equal(first, game.world)
+  assert.equal(await world.locator('option').count(), 1)
+  await page.getByText('数据来源', { exact: true }).click()
+  const source = page.locator('.dashboard details dl')
+  for (const value of [game.registry, game.world, pin.birth, '27 / 27', 'ws://127.0.0.1:9944'])
+    await source.getByText(value, { exact: true }).waitFor()
+  await source.getByText('居民合约', { exact: true }).waitFor()
+  await page.locator('.progress-link').focus()
+  await page.keyboard.press('Enter')
+  await page.locator('.parcel-map').waitFor()
+  await tabs.first().click()
+  await stats.first().waitFor()
+  const initialHash = await page.locator('.finality code').getAttribute('title')
+  await page.getByText('固定快照').click()
+  await page.reload()
+  await stats.first().waitFor()
+  assert.equal(await page.locator('.finality code').getAttribute('title'), initialHash)
+  assert.equal(new URLSearchParams(page.url().split('?')[1]).get('at'), initialHash)
+  assert.ok(await page.locator('.wallet').isDisabled())
+  await page.getByText('最新快照').click()
+  await stats.first().waitFor()
+  const names = ['世界概览', '居民与土地', '项目财务', '提案与规则', '岗位与交接', '公开回应']
+  for (const [index, name] of names.entries()) {
+    await tabs.nth(index).click()
+    await page.getByRole('heading', { level: 1, name, exact: true }).waitFor()
+    if (index === 1) {
+      await page.locator('.parcel-map').waitFor()
+      await page.locator('.origins button').nth(2).click()
+      await page.locator('.parcel-map').waitFor()
+      assert.ok(page.url().includes('x='))
+      const order = page.locator('a.record').first()
+      if (await order.count()) {
+        await order.click()
+        await page.locator('article:has([name=payer]) dl').first().waitFor()
+        assert.equal(await title.innerText(), '项目财务')
+      }
+    }
+    if (index === 2) {
+      await page.waitForURL((u) => !u.hash.includes('payer='))
+      await page.locator('[name=payer][value=""]').waitFor()
+      await page.locator('[name=payer]').fill(pin.control.creator)
+      await page.locator('[name=nonce]').fill('1')
+      await page.locator('form:has([name=payer]) button').click()
+      const orderPanel = page.locator('article:has([name=payer])')
+      await orderPanel.locator('dl').first().or(orderPanel.getByText('暂无记录')).first().waitFor()
+      const evidence = page.locator('dl a[href*="end="]').first()
+      if (await evidence.count()) {
+        await evidence.click()
+        await page.locator('article:has([name=end]) .record').first().waitFor()
+      } else {
+        await page.locator('form:has([name=end]) button').click()
+        await page.waitForURL((u) => u.hash.includes('end='))
+      }
+    }
+    if (index === 3 || index === 4) {
+      const history = page.locator('.dashboard article').filter({
+        has: page.getByRole('heading', {
+          level: 2,
+          name: index === 3 ? '治理提案' : '交接记录',
+          exact: true,
+        }),
+      }).last()
+      await history.locator('a.record').first().or(history.getByText('暂无记录')).first().waitFor()
+      if (index === 3 && await history.locator('a.record').count()) {
+        await history.getByText('核对原文').click()
+        assert.match(await history.locator('details code').innerText(), /^0x4d4157/)
+      }
+    }
+  }
+  await tabs.nth(4).click()
+  await page.reload()
+  await page.locator('.finality code').waitFor()
+  assert.equal(await world.inputValue(), first)
+  await page.setViewportSize({ width: 375, height: 812 })
+  for (const locale of ['en', 'zh-Hant', 'ko', 'ja', 'zh-Hans']) {
+    await page.locator('.language select').selectOption(locale)
+    for (let i = 0; i < 6; i++) {
+      await tabs.nth(i).click()
+      await page.waitForFunction(
+        (i) => document.querySelectorAll('.council-tabs a')[i]?.hasAttribute('aria-current'),
+        i,
+      )
+      await page.locator('.finality code').waitFor()
+      if (i === 1) await page.locator('.parcel-map').waitFor()
+      assert.ok(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <= innerWidth &&
+            [
+              ...document.querySelectorAll(
+                '.dashboard article,.dashboard form,.dashboard .commands,.dashboard dl',
+              ),
+            ].every((x) => x.scrollWidth <= x.clientWidth + 2),
+        ),
+        locale + ' ' + i,
+      )
+    }
+  }
+  await page.goto(base + '?tx=invalid&block=untrusted')
+  await page.locator('.dashboard article [role=alert]').first().waitFor()
+  await page.goto(base + '?at=invalid')
+  await page.locator('[role=alert]').waitFor()
+  assert.equal(await stats.count(), 0)
+  await page.goto(base + '?world=unknown')
+  await page.locator('[role=alert]').waitFor()
+  assert.equal(await stats.count(), 0)
+  disconnected = true
+  await page.goto(base)
+  await page.reload()
+  await page.locator('[role=alert]').waitFor({ timeout: 24000 })
+  await page.locator('.dashline button:enabled').waitFor({ timeout: 18000 })
+  disconnected = false
+  await page.locator('.dashline button:enabled').click()
+  await stats.first().waitFor()
+  assert.deepEqual(errors, [])
+  assert.ok(!existsSync('dist/council.browser.mjs'))
+  console.log(
+    'PASS pinned block, six sections, land, orders, governance, shared DEV v27, five locales, offline and reconnect',
+  )
+} catch (e) {
+  console.log(page?.url(), await page?.locator('body').innerText())
+  throw e
+} finally {
+  await browser.close()
+}

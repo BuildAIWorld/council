@@ -2,7 +2,7 @@
 
 **Interactive preview** · [Public forum](https://github.com/BuildAIWorld/docs/blob/main/development/council/public-forum.md) · [Project council](https://github.com/BuildAIWorld/docs/blob/main/development/council/project-council.md) · [License](#license)
 
-Council is a standalone, multilingual browser app. Visitors can switch between the public forum and project council without a wallet. The pages explain which records are unavailable. This build has no RPC connection, signing, publishing or live governance data.
+Council is a standalone, multilingual browser app. Visitors can switch between the public forum and project council without a wallet. The pages explain which records are unavailable. The default static build has no RPC connection, signing, publishing or live governance data. Local development can use a separate [Vara DEV build](#local-vara-dev).
 
 ## Quick start for contributors
 
@@ -32,15 +32,31 @@ Open `#/` for the home page, `#/forum` for suggestions and responses, or `#/proj
 
 The top bar links to six public sections. On small screens, swipe the second row or tab through its links. The island and hall name return to the Council home page. The Public Forum keeps its original navigation.
 
-`src/ProjectCouncil.tsx` maps the stable `section` values 0–5 to overview, roles, proposals, finances, land and responses. The display order is independent of these values. For example, `#/project?section=3&item=1` opens settlement details. The optional `item` selects a zero-based topic, defaults to the first and accepts `none` to close all. These links share reading position only. `src/projectTopics.ts` holds the five translations of the review guidance. `src/project.css` handles the navigation, disclosures and reduced motion. No records are fetched.
+`src/ProjectCouncil.tsx` maps the stable `section` values 0–5 to overview, roles, proposals, finances, land and responses. The display order is independent of these values. For example, `#/project?section=3&item=1` opens settlement details. The optional `item` selects a zero-based topic, defaults to the first and accepts `none` to close all. These links share reading position only. `src/projectTopics.ts` holds the five translations of the review guidance. `src/project.css` handles the navigation, disclosures and reduced motion. The default build fetches no records.
 
 The two hall links use flat illustrated cards. Hover or focus a card to lift it. In reduced motion the colour changes without movement. In portrait the cards sit below the title. Short screens use the same links as compact buttons. The illustrations in `src/quill.svg` and `src/temple.svg` are exact copies of their counterparts in `assets/system/illustrations`. The labels come from `src/i18n.ts`.
+
+## Local Vara DEV
+
+Keep the current ten-program DEV node running on loopback port 9944. Run `npm run foundation:browser` in the sibling `blockchain/vara` checkout with the current deployment manifest, or start the hub's `npm run preview:direct` to prepare the same SDK and game assets. Run these commands from Council.
+
+```sh
+npm run build:council
+npm run preview:council
+```
+
+Open [Project Council](http://127.0.0.1:4178/#/project). Only serve `dist-council/` locally. The ordinary build and public site stay independent. The local build expects the pinned world list and SDK at build time. Rebuild the SDK and both clients together when the deployment or public roster changes. The DTO in `src/councilTypes.ts` must match the SDK type file byte for byte. No keys, user accounts or transaction codecs belong in this repository.
+
+- `src/Dashboard.tsx` uses React Query to refresh every 12 seconds. The `world` parameter must match the configured world. Pin a read-only finalized block with `at`. Live reads retry after a stalled handshake or snapshot exceeds the refresh interval. Older state can be pruned. Reloading resets wallet access.
+- `src/WorldViews.tsx` links coordinates and rounds, office and motion IDs, orders by payer and nonce, and twelve-block windows of native transfers. Only a matched receipt proves a credit. The responses section remains informational.
+- `src/Duties.tsx` connects an injected Substrate extension on demand. Use isolated DEV accounts only. Login lasts ten minutes in memory. Choose the action and review its terms before signing. To cosign or release an announcement, enter the same terms and verify the digest. Confirm settlement on the target ledger. The tab can remember ten public block and transaction hash pairs per world in session storage. Opening a reference queries inclusion again.
+- `src/dashboardCopy.ts` and `src/dashboard.css` provide five languages and the responsive dashboard. Run `npm run test:dev` in another terminal with Chrome installed. It checks the game link, source, six sections, empty or populated records, fixed snapshots and reconnection without wallet access. Run the wallet rehearsal in Blockchain.
 
 ## Game link
 
 The green game link uses the original island from the DApp. Keep `src/game-emblem.svg` byte-for-byte identical to `assets/system/static/logo.svg` in the game workspace. The gold Council logo stays separate. The bevel, hover and pressed states live in `src/style.css`, with colours in `src/tokens.css`. Reduced motion keeps the colour feedback.
 
-The link opens the game map in a new tab with no opener or referrer. Set `VITE_GAME_URL` to the public HTTPS address before building for a hosted site. An absent or invalid target there shows an unavailable label. `src/gameAddress.ts` accepts HTTP only between loopback hosts. Local previews default to `http://127.0.0.1:5175/`. To view the game map in the joint workspace after building dependencies, run `npm run dev -w @myaiworld/web -- --port 5175` from the workspace root. Game services are separate from Council.
+The link opens the game map in a new tab with no opener or referrer. Set `VITE_GAME_URL` to the public HTTPS address before building for a hosted site. An absent or invalid target there shows an unavailable label. `src/gameAddress.ts` accepts HTTP only between loopback hosts. The local DEV build links to the shared game at `http://127.0.0.1:4177/#/vara`. Ordinary local previews default to `http://127.0.0.1:5175/`. To view the game map in the joint workspace after building dependencies, run `npm run dev -w @myaiworld/web -- --port 5175` from the workspace root. Game services are separate from Council.
 
 ## Startup and home gestures
 
@@ -97,3 +113,9 @@ Read [AGENTS.md](AGENTS.md) before changing the project. For a proposed action, 
 [GNU GPL v3.0 or later with the Classpath exception 2.0](LICENSE)
 
 `SPDX-License-Identifier: GPL-3.0-or-later WITH Classpath-exception-2.0`
+
+## Local foundation build
+
+The local build reads `foundation.council.json`, `foundation.world.json` and `foundation.council.mjs` from the sibling `blockchain/vara/dist`. Use the same `MAW_FOUNDATION_SDK_DIR` for both clients to select another prepared distribution. Council also accepts `COUNCIL_SDK_DIR` when the shared setting is absent. The build checks that the single deployment and ABI 28 pin matches the game manifest and bundled code IDs. The SDK verifies the live world. The source panel identifies the Resident program using the SDK's `birth` field.
+
+A seven-program DEV game publishes an empty Council list. It has no charter. Use the ordinary build and `npm run check` in that environment. The local governance build requires a separate complete charter installation.

@@ -1,0 +1,81 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { permissions } from '../src/Duties'
+import { translator } from '../src/dashboardCopy'
+import { Progress, Status, type View } from '../src/WorldViews'
+import type { Change } from '../src/councilTypes'
+
+function fixture() {
+  return {
+    l: translator('zh-Hans'),
+    pin: { manifest: 'm' },
+    s: {
+      gear: 12,
+      count: 10,
+      capacity: 100,
+      cap: 400,
+      initial: 10,
+      governance: {
+        stage: 1,
+        delivery: 0,
+        latest: 1,
+        motions: [{ action: 1, stale: false, executed: 0, until: 20 }],
+        missing: [],
+        offices: [
+          { holder: 'founder', role: 1, epoch: 1 },
+          { holder: 'founder', role: 2, epoch: 1 },
+        ],
+      },
+      finance: {
+        policy: true,
+        groups: [
+          { proxy: 'Any', members: ['finance'] },
+          { proxy: 'CancelProxy', members: ['veto'] },
+        ],
+        announcements: [{}],
+      },
+    },
+  } as unknown as View
+}
+test('One wallet can review both roles without inheriting payment rights', () => {
+  const v = fixture()
+  const founder = permissions(v, 'founder')
+  assert.ok(founder.actions.includes('joint'))
+  assert.equal(founder.finance, false)
+  assert.ok(permissions(v, 'veto').actions.includes('reject'))
+  assert.ok(!permissions(v, 'finance').actions.includes('reject'))
+  v.s.governance!.offices[0]!.epoch = 2
+  assert.ok(!permissions(v, 'founder').actions.includes('joint'))
+  v.s.governance!.missing = [1]
+  v.s.finance!.policy = false
+  assert.deepEqual(permissions(v, 'founder').actions, [])
+  assert.deepEqual(permissions(v, 'finance').actions, [])
+})
+test('Discovery uses open capacity and every locale distinguishes notice, readiness and expiry', () => {
+  const view = fixture()
+  const row: Change = {
+    id: 1,
+    role: 1,
+    from: 'a',
+    to: 'b',
+    epoch: 1,
+    resign: false,
+    ready: 15,
+    until: 20,
+    result: 0,
+    at: 0,
+  }
+  for (const lang of ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'] as const) {
+    view.l = translator(lang)
+    assert.match(renderToStaticMarkup(<Progress view={view} />), /10.000%/)
+    for (const [height, label] of [
+      [14, 'notice'],
+      [15, 'ready'],
+      [20, 'expired'],
+    ] as const) {
+      view.s.gear = height
+      assert.ok(renderToStaticMarkup(<Status view={view} record={row} />).includes(view.l(label)))
+    }
+  }
+})

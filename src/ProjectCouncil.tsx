@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
   Blocks, BookOpen, ChevronDown, ChevronRight, CircleDollarSign, FileCheck2,
@@ -7,7 +7,9 @@ import {
 } from 'lucide-react'
 import type { Copy, Locale } from './i18n'
 import { topics } from './projectTopics'
+import { liveProject } from './liveProject'
 
+const Dashboard = import.meta.env?.MODE === 'council' ? lazy(() => import('./Dashboard')) : null
 const temple = new URL('./temple.svg', import.meta.url).href
 // Section numbers are public bookmarks, independent of the navbar order.
 const order = [0, 4, 3, 2, 1, 5] as const
@@ -24,11 +26,19 @@ export function projectSection(params: URLSearchParams) {
   return order.find(id => String(id) === params.get('section')) ?? 0
 }
 
-function path(id: Section) {
-  return id ? '/project?section=' + id : '/project'
+function path(id: Section, params: URLSearchParams) {
+  const next = new URLSearchParams()
+  if (id) next.set('section', String(id))
+  if (liveProject) {
+    for (const key of ['world', 'at']) {
+      if (params.has(key)) next.set(key, params.get(key)!)
+    }
+  }
+  return next.size ? '/project?' + next : '/project'
 }
 
 export function ProjectNav({ t, section }: Props) {
+  const [params] = useSearchParams()
   const nav = useRef<HTMLElement>(null)
   useEffect(() => {
     const rail = nav.current!
@@ -45,7 +55,7 @@ export function ProjectNav({ t, section }: Props) {
   return (
     <nav ref={nav} className="council-tabs" aria-label={t.sections}>
       {order.map(id => (
-        <Link key={id} to={path(id)} aria-current={id === section ? 'page' : undefined}>
+        <Link key={id} to={path(id, params)} aria-current={id === section ? 'page' : undefined}>
           {t.project.sections[id][0]}
         </Link>
       ))}
@@ -61,6 +71,11 @@ export function ProjectCouncil({ t, section, locale }: Props & { locale: Locale 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [section])
+  if (liveProject && Dashboard) return (
+    <Suspense fallback={<p className="wrap">{t.loading}</p>}>
+      <Dashboard t={t} locale={locale} section={section} />
+    </Suspense>
+  )
   const group = topics[locale][section]
   const item = params.get('item') ?? '0'
   return (
@@ -99,7 +114,7 @@ export function ProjectCouncil({ t, section, locale }: Props & { locale: Locale 
         {related[section].map(id => {
           const Icon = sections[id]
           return (
-            <Link key={id} to={path(id)}>
+            <Link key={id} to={path(id, params)}>
               <Icon aria-hidden="true" size={19} />
               {t.project.sections[id][0]}
               <ChevronRight aria-hidden="true" size={17} />

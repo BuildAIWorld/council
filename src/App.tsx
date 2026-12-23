@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronsRight, Landmark, MessagesSquare, Unplug, Wallet } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useMatch, useSearchParams } from 'react-router-dom'
+import { liveProject } from './liveProject'
 import { ProjectCouncil, ProjectNav, projectSection } from './ProjectCouncil'
 import { Button } from './button'
 import { HeroBackground, type Entry } from './HeroBackground'
@@ -26,7 +27,10 @@ function Home({ t, first }: { t: Copy; first: boolean }) {
       ? 'approach'
       : 'ready',
   )
-  const game = gameAddress(import.meta.env?.VITE_GAME_URL, globalThis.location?.hostname)
+  const game = gameAddress(
+    liveProject ? 'http://127.0.0.1:4177/#/vara' : import.meta.env?.VITE_GAME_URL,
+    globalThis.location?.hostname,
+  )
   return (
     <section className="hero" data-entry={entry}>
       <HeroBackground t={t} opening={entry === 'approach'} reveal={setEntry} />
@@ -105,7 +109,7 @@ function Forum({ t }: { t: Copy }) {
 export function App() {
   const home = useMatch('/') !== null
   const project = useMatch('/project') !== null
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const section = projectSection(params)
   const [firstHome, setFirstHome] = useState(home)
   useEffect(() => {
@@ -136,19 +140,41 @@ export function App() {
           {project && <ProjectNav t={t} section={section} />}
           <div className="tools">
             <Language {...language} />
-            <button
-              type="button"
-              popoverTarget="wallet-status"
-              className="wallet"
-              aria-label={t.wallet}
-              title={t.wallet}
-            >
-              <Wallet aria-hidden="true" size={22} />
-            </button>
-            <aside popover="auto" id="wallet-status" aria-label={t.wallet}>
-              <strong>{t.status}</strong>
-              <p>{t.walletNotice}</p>
-            </aside>
+            {project && liveProject ? (
+              <button
+                className="wallet"
+                type="button"
+                aria-label={t.wallet}
+                title={t.wallet}
+                disabled={params.has('at')}
+                aria-expanded={!params.has('at') && params.has('duties')}
+                onClick={() => {
+                  const next = new URLSearchParams(params)
+                  if (next.has('duties')) next.delete('duties')
+                  else next.set('duties', '1')
+                  setParams(next)
+                  window.scrollTo(0, 0)
+                }}
+              >
+                <Wallet aria-hidden="true" size={22} />
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  popoverTarget="wallet-status"
+                  className="wallet"
+                  aria-label={t.wallet}
+                  title={t.wallet}
+                >
+                  <Wallet aria-hidden="true" size={22} />
+                </button>
+                <aside popover="auto" id="wallet-status" aria-label={t.wallet}>
+                  <strong>{t.status}</strong>
+                  <p>{t.walletNotice}</p>
+                </aside>
+              </>
+            )}
           </div>
         </div>
       </header>
