@@ -19,8 +19,8 @@
     "test:browser": "node test/browser.mjs"
   },
   "dependencies": {
-    "@myaiworld/assets": "file:myaiworld-assets-1.0.0.tgz",
-    "@myaiworld/vara": "1.0.0",
+    "@myaiworld/assets": "1.0.1",
+    "@myaiworld/vara": "1.0.1",
     "@radix-ui/react-slot": "^1.5.4",
     "@tanstack/react-query": "5.108.9",
     "class-variance-authority": "^0.7.1",

@@ -6,7 +6,7 @@ Council is a standalone, multilingual browser app. Visitors can switch between t
 
 ## Quick start for contributors
 
-Use Node.js 24.18.0 and npm 11.16.0. Place the reviewed `myaiworld-assets-1.0.0.tgz` beside package.json. To build it locally, install the assets workspace with `npm ci --ignore-scripts` there, then run `node my-ai-world/scripts/asset-sdk.mjs council` from the common parent. The lockfile checks the SDK digest. Keep the archive out of Git. Once the archive is present the app builds independently.
+Use Node.js 24.18.0 and npm 11.16.0. Install the pinned `@myaiworld/assets` SDK from npm with the committed lockfile. The build needs no separate artwork checkout.
 
 ```sh
 npm ci --ignore-scripts
@@ -43,7 +43,7 @@ npm run build:council
 npm run preview:council
 ```
 
-Open [Project Council](http://127.0.0.1:4178/#/project). Only serve `dist-council/` locally. The ordinary build and public site stay independent. The client uses the exact registry SDK and its exported declarations. Update the dependency and lockfile separately from Web. No keys, private accounts or transaction codecs belong here.
+Open [Project Council](http://127.0.0.1:4178/#/project). Only serve `dist-council/` locally. The ordinary build and public site stay independent. The client uses the exact registry SDK and its exported declarations. Use `@myaiworld/vara/council` in the dashboard and `@myaiworld/vara/node` only for build-time deployment validation. Update the dependency and lockfile separately from Web. No keys, private accounts or transaction codecs belong here.
 
 - `src/Dashboard.tsx` uses React Query to refresh every 12 seconds. The `world` parameter must match the configured world. Pin a read-only finalized block with `at`. Live reads retry after a stalled handshake or snapshot exceeds the refresh interval. Older state can be pruned. Reloading resets wallet access.
 - `src/ContractExplorer.tsx` filters the SDK catalog by section, program, type and search text. `program=treasury` and the historical `program=10` both open Treasury. A manual read retains its block label when live data advances. The SDK alone defines callable methods and encodes inputs. Program callbacks and deployment operations cannot be signed here.
@@ -70,7 +70,7 @@ After a build, `npm run test:browser` includes the interrupted and delayed reque
 
 ## Interactive home scene
 
-The home scene fills the current viewport. The Council crest links home. The header contains a language selector and a wallet status button. This button only explains availability and does not request wallet access. From the Project Council, use the crest to return home and choose the Public Forum.
+The home scene fills the current viewport. The six guardians, their armor and the temple geometry come from `@myaiworld/assets/council`. The host retains the Three.js joints, lighting, camera and poster fallback. The Council crest links home. The header contains a language selector and a wallet status button. This button only explains availability and does not request wallet access. From the Project Council, use the crest to return home and choose the Public Forum.
 
 Once the scene is ready, a fresh home load moves the camera through the clouds for three seconds. The caption and game link fade in and the two cards enter from the lower corners. Pause, Tab or Escape during the approach reveals the links immediately. Returning from a hall skips the approach.
 
