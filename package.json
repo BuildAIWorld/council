@@ -19,7 +19,7 @@
     "test:browser": "node test/browser.mjs"
   },
   "dependencies": {
-    "@myaiworld/assets": "1.0.1",
+    "@myaiworld/assets": "1.1.0",
     "@myaiworld/vara": "1.0.1",
     "@radix-ui/react-slot": "^1.5.4",
     "@tanstack/react-query": "5.108.9",

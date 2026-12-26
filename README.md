@@ -6,7 +6,7 @@ Council is a standalone, multilingual browser app. Visitors can switch between t
 
 ## Quick start for contributors
 
-Use Node.js 24.18.0 and npm 11.16.0. Install the pinned `@myaiworld/assets` SDK from npm with the committed lockfile. The build needs no separate artwork checkout.
+Use Node.js 24.18.0 and npm 11.16.0. Install `@myaiworld/assets@1.1.0` from npm with the committed lockfile. The build needs no separate artwork checkout.
 
 ```sh
 npm ci --ignore-scripts
