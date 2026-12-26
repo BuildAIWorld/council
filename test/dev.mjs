@@ -1,14 +1,21 @@
-// Read-only integration against the local SDK build and the current verified deployment.
+// Read-only integration against the installed SDK and its current verified deployment.
+import { councilTarget, createCouncilClient } from '@myaiworld/vara/council'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 
 const base = 'http://127.0.0.1:4178/#/project'
-import { deployment } from '../deployment.ts'
-const { pin, world, rehearsal } = deployment()
-const game = { ...world, rehearsal }
-const managed = pin.root.charter
-const rpc = game.rehearsal ? 'ws://127.0.0.1:19946' : 'ws://127.0.0.1:9944'
+globalThis.location = { origin: new URL(base).origin }
+const selection = { environment: process.env.VARA_NETWORK ?? 'dev' }
+const game = councilTarget(selection)
+const client = await createCouncilClient(selection)
+const pin = client.deployment
+const managed = await client
+  .snapshot()
+  .then((s) => !!s.capabilities?.management)
+  .finally(() => client.close())
+const rpc = game.rpc
+assert.equal(new URL(rpc).port, '9944')
 assert.equal(pin.block, game.first)
 assert.equal(pin.root.origin, game.world)
 assert.equal(pin.root.address, game.registry)
@@ -30,16 +37,15 @@ try {
   })
   await page.goto(base.split('#')[0])
   const play = page.locator('a.play-game')
-  if (game.rehearsal) assert.equal(await play.count(), 0)
-  else assert.equal(await play.getAttribute('href'), 'http://127.0.0.1:4177/#/vara')
+  assert.equal(await play.getAttribute('href'), 'http://127.0.0.1:4177/#/vara')
   await page.goto(base)
   const title = page.locator('.dashboard h1')
-  const world = page.locator('.dashline select')
+  const world = page.locator('.dashline [data-world]')
   const tabs = page.locator('.council-tabs a')
   const stats = page.locator('.indicators strong')
   await stats.first().waitFor()
   assert.equal(await page.locator('.wallet').isDisabled(), !managed)
-  if (rehearsal) {
+  if (managed) {
     await page.locator('.program-strip a').filter({ hasText: 'Treasury' }).click()
     await page.locator('.cx-detail h3').filter({ hasText: 'Vault.Summary' }).waitFor()
     await page.locator('.cx-detail form button').click()
@@ -53,9 +59,9 @@ try {
     await tabs.first().click()
     await stats.first().waitFor()
   }
-  const first = await world.inputValue()
+  const first = await world.getAttribute('data-world')
   assert.equal(first, game.world)
-  assert.equal(await world.locator('option').count(), 1)
+  assert.equal(await world.count(), 1)
   await page.getByText('数据来源', { exact: true }).click()
   const source = page.locator('.dashboard details dl')
   for (const value of [game.registry, game.world, pin.birth, `${pin.abi} / ${pin.deployment}`, rpc])
@@ -129,7 +135,7 @@ try {
   await tabs.nth(4).click()
   await page.reload()
   await page.locator('.finality code').waitFor()
-  assert.equal(await world.inputValue(), first)
+  assert.equal(await world.getAttribute('data-world'), first)
   await page.setViewportSize({ width: 375, height: 812 })
   for (const locale of ['en', 'zh-Hant', 'ko', 'ja', 'zh-Hans']) {
     await page.locator('.language select').selectOption(locale)
@@ -160,9 +166,12 @@ try {
   await page.goto(base + '?at=invalid')
   await page.locator('[role=alert]').waitFor()
   assert.equal(await stats.count(), 0)
-  await page.goto(base + '?world=unknown')
-  await page.locator('[role=alert]').waitFor()
-  assert.equal(await stats.count(), 0)
+  for (const search of ['world=unknown', 'world=', 'world=' + first + '&world=unknown']) {
+    await page.goto(base + '?' + search)
+    await page.locator('[role=alert]').waitFor()
+    assert.equal(await stats.count(), 0)
+    assert.ok(await page.locator('.wallet').isDisabled())
+  }
   disconnected = true
   await page.goto(base)
   await page.reload()

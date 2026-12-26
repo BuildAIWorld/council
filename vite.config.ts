@@ -1,19 +1,18 @@
 import { emblem } from '@myaiworld/assets/branding'
-import { supportsManagement } from '@myaiworld/vara/council'
-import { deployment } from './deployment.ts'
+import { directCondition } from '@myaiworld/vara/networks'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig } from 'vite'
+import { defaultClientConditions, defineConfig } from 'vite'
 
 export default defineConfig(({ mode }) => {
-  const local = mode === 'council' ? deployment() : undefined
+  const local = mode === 'council'
+  if (local && (process.env.COUNCIL_PROFILE !== undefined || process.env.VARA_WORLD !== undefined))
+    throw Error('Unexpected Council profile or world override')
+  const environment = process.env.VARA_NETWORK ?? 'dev'
+  const condition = local ? directCondition(environment) : undefined
   return {
-    define: {
-      __councilRehearsal: JSON.stringify(local?.rehearsal ?? false),
-      __councilManagement: JSON.stringify(!!local && supportsManagement(local.pin)),
-      __councilWorlds: JSON.stringify(local ? [local.pin] : []),
-    },
+    define: local ? { 'import.meta.env.VARA_NETWORK': JSON.stringify(environment) } : undefined,
     build: { outDir: local ? 'dist-council' : 'dist' },
     base: './',
     plugins: [
@@ -27,6 +26,9 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
-    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+      ...(condition && { conditions: [...defaultClientConditions, condition] }),
+    },
   }
 })

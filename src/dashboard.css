@@ -407,7 +407,7 @@
   .dashboard .section-heading h1 { font-size: var(--text-2xl) }
   .dashboard .finality time { margin-inline-start: 0 }
   .dashboard .commands { gap: 8px }
-  .dashboard .commands select { flex-basis: 100% }
+  .dashboard .commands [data-world] { flex-basis: 100% }
   .dashboard .public-id { flex-wrap: wrap }
 }
 .dashboard .quick-actions, .dashboard .quick-actions a {

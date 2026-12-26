@@ -36,21 +36,21 @@ The two hall links use flat illustrated cards. Hover or focus a card to lift it.
 
 ## Local Vara DEV
 
-The default rehearsal uses the eleven-program local DEV on 19946. For the seven-program game world on 9944, set `COUNCIL_PROFILE=game` when building and running test:dev. This profile only allows reads. The ordinary site works without either node.
+The local build reads the same seven-program deployment as Web on the single DEV node at 9944. Omit `VARA_NETWORK` for `dev`. Empty and unsupported networks, world overrides and retired profiles fail the build. The current world has no charter. Wallet login, action preview and submission are disabled. The public site works offline.
 
 ```sh
 npm run build:council
 npm run preview:council
 ```
 
-Open [Project Council](http://127.0.0.1:4178/#/project). Only serve `dist-council/` locally. The ordinary build and public site stay independent. The client uses the exact registry SDK and its exported declarations. Use `@myaiworld/vara/council` in the dashboard and `@myaiworld/vara/node` only for build-time deployment validation. Update the dependency and lockfile separately from Web. No keys, private accounts or transaction codecs belong here.
+Open [Project Council](http://127.0.0.1:4178/#/project). Only serve `dist-council/` locally. The ordinary build and public site stay independent. The client uses the exact registry SDK and its exported declarations. The local Vite mode selects the SDK export condition via `@myaiworld/vara/networks`. The dashboard uses `@myaiworld/vara/council`. Update the exact dependency and lockfile after npm verification and rebuild. No keys, private accounts or transaction codecs belong here.
 
 - `src/Dashboard.tsx` uses React Query to refresh every 12 seconds. The `world` parameter must match the configured world. Pin a read-only finalized block with `at`. Live reads retry after a stalled handshake or snapshot exceeds the refresh interval. Older state can be pruned. Reloading resets wallet access.
 - `src/ContractExplorer.tsx` filters the SDK catalog by section, program, type and search text. `program=treasury` and the historical `program=10` both open Treasury. A manual read retains its block label when live data advances. The SDK alone defines callable methods and encodes inputs. Program callbacks and deployment operations cannot be signed here.
 - `src/WorldViews.tsx` separates vault funds, project proxy and settlement ledgers. Burn reservations and locked funds do not prove a native burn. Select a ledger to resolve ambiguous payer/nonce pairs. Plot observations include coordinates. Rule fields without evidence after a change remain unavailable. The page links coordinates and rounds, office and motion IDs, orders by payer and nonce, and twelve-block windows of native transfers. Only a matched receipt proves a credit. The responses section remains informational.
 - `src/ManagementFields.tsx` presents five fees, burn shares in basis points, timing windows, treasury, voting and recovery terms. SDK permissions filter operations by role and state. Preview displays the structured intent and evidence. A shortcut never submits an action. An accepted program reply is not proof that all downstream ledgers have applied a rule change.
 - `src/Duties.tsx` connects an injected Substrate extension on demand. Use isolated DEV accounts only. Login lasts ten minutes in memory. Choose the action and review its terms before signing. To cosign or release an announcement, enter the same terms and verify the digest. Confirm settlement on the target ledger. The tab can remember ten public block and transaction hash pairs per world in session storage. Opening a reference queries inclusion again.
-- `src/dashboardCopy.ts` and `src/dashboard.css` provide five languages and the responsive dashboard. Run `npm run test:dev` in another terminal with Chrome installed. It checks the game link, source, six sections, empty or populated records, fixed snapshots and reconnection without wallet access. Run the wallet rehearsal in Blockchain.
+- `src/dashboardCopy.ts` and `src/dashboard.css` provide five languages and the responsive dashboard. Run `npm run test:dev` in another terminal with Chrome installed. It checks the game link, source, six sections, empty or populated records, fixed snapshots and reconnection without wallet access. Wallet tests that require governance use chain-owned fixtures.
 
 ## Game link
 
@@ -116,4 +116,4 @@ Read [AGENTS.md](AGENTS.md) before changing the project. For a proposed action, 
 
 ## Local foundation build
 
-[Deployment selection](deployment.ts) verifies the SHA-256 of the selected public [Council](council-dev-v29.json) or [game](game-dev-v29.json) pin from the [contract release](https://github.com/BuildAIWorld/blockchain/releases/tag/vara-contracts-v29). The SDK validates the configuration at build time and checks the chain on connection. URL parameters cannot replace the trusted pin. Use `@myaiworld/vara/council` for both public reads and reviewed actions. The public build excludes RPC endpoints and wallet code.
+[Project entry](src/liveProject.ts) checks the origin and uses the SDK target to validate the optional world in a link. A URL cannot substitute another deployment. The dashboard calls `createCouncilClient` with the network key and displays the verified source. Only a connected, current snapshot with management capability can enable management. Fixed blocks remain read-only. The public build excludes RPC endpoints and wallet code.

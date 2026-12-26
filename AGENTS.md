@@ -19,7 +19,9 @@
 
 受影响时先升级已发布的 SDK 和锁文件，再按公开业务协议差异调整调用、交互和测试。兼容时只升级依赖并复验查询、岗位预览、签名与回执。使用包导出的类型和能力，禁止复制类型、读取兄弟仓 dist 或按 ABI 推断权限。保留普通站与演练隔离。
 
-每条链只维护一个版本化 SDK 包。Web 使用 /game，Council 使用 /council，world-node 使用 /node。三个入口按同一版本发布，各消费仓独立锁定、升级与验收，仅历史检出按原清单重建。
+每条链只维护一个版本化 SDK 包。Web 使用 /game，Council 使用 /council，world-node 使用 /node。三个业务入口与 Vara 的 `/networks` 构建入口按同一版本发布，各消费仓独立锁定、升级与验收，仅历史检出按原清单重建。
+
+按 [Vara 地址簿](../docs/development/blockchain/deployments.md) 只选择网络，不维护合约清单或摘要。本地只运行一套 DEV。只有本地治理构建使用 `/networks` 的 `directCondition`，与 Web 共用同一世界。URL 仅供核对，治理权限以 SDK 核验的当前快照为准。
 
 ## 业务 SDK 与素材发布顺序
 

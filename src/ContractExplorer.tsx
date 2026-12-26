@@ -1,4 +1,3 @@
-import { rehearsal } from './liveProject'
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { managed, managementCopy } from './managementCopy'
@@ -217,12 +216,6 @@ function Entries({ view, locale, row }: Detail) {
       </p>
     )
   if (!row.address) return <p>{t('unavailable')}</p>
-  if (row.kind === 'game' && rehearsal)
-    return (
-      <p>
-        {t('gameLink')} · {t('unavailable')}
-      </p>
-    )
   if (row.kind === 'game')
     return (
       <a href="http://127.0.0.1:4177/#/vara" rel="noreferrer" target="_blank">

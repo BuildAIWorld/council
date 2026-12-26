@@ -2,7 +2,7 @@ import { emblem, gameEmblem, wordmark, quill, temple } from '@myaiworld/assets/b
 import { useEffect, useState } from 'react'
 import { ChevronsRight, Landmark, MessagesSquare, Wallet } from 'lucide-react'
 import { Link, Route, Routes, useMatch, useSearchParams } from 'react-router-dom'
-import { liveProject, rehearsal, canManage } from './liveProject'
+import { liveProject } from './liveProject'
 import { ProjectCouncil, ProjectNav, projectSection } from './ProjectCouncil'
 import { Forum } from './Forum'
 import { Button } from './button'
@@ -25,7 +25,7 @@ function Home({ t, first }: { t: Copy; first: boolean }) {
       ? 'approach'
       : 'ready',
   )
-  const game = rehearsal ? undefined : gameAddress(
+  const game = gameAddress(
     liveProject ? 'http://127.0.0.1:4177/#/vara' : import.meta.env?.VITE_GAME_URL,
     globalThis.location?.hostname,
   )
@@ -68,6 +68,7 @@ export function App() {
   const [params, setParams] = useSearchParams()
   const section = projectSection(params)
   const [firstHome, setFirstHome] = useState(home)
+  const [canManage, setCanManage] = useState(false)
   useEffect(() => {
     if (!home) setFirstHome(false)
   }, [home])
@@ -138,7 +139,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home t={t} first={firstHome} />} />
           <Route path="/forum" element={<Forum t={t} locale={language.locale} halls={halls} />} />
-          <Route path="/project" element={<ProjectCouncil t={t} locale={language.locale} section={section} />} />
+          <Route path="/project" element={<ProjectCouncil onManagement={setCanManage} t={t} locale={language.locale} section={section} />} />
           <Route
             path="*"
             element={

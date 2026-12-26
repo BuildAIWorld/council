@@ -1,4 +1,4 @@
-import { open, programs, officeName } from '@myaiworld/vara/council'
+import { createCouncilClient, programs, officeName } from '@myaiworld/vara/council'
 import { useEffect, useRef, useState } from 'react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -16,9 +16,9 @@ import {
   Wallet,
 } from 'lucide-react'
 import type { Copy, Locale } from './i18n'
-import type { Action, CouncilClient, CouncilPin as Pin, World } from '@myaiworld/vara/council'
+import type { Action, World } from '@myaiworld/vara/council'
 import { topics } from './projectTopics'
-import { rehearsal, worlds } from './liveProject'
+import { selection, target as configured } from './liveProject'
 import { translator } from './dashboardCopy'
 import { ContractExplorer } from './ContractExplorer'
 import { managed, managementCopy } from './managementCopy'
@@ -39,9 +39,10 @@ import {
 
 const sectionIcons = [Globe2, Users, ScrollText, Landmark, Map, MessagesSquare]
 
-type Props = { t: Copy; locale: Locale; section: number }
+type Target = NonNullable<typeof configured>
+type Props = { t: Copy; locale: Locale; section: number; onManagement: (enabled: boolean) => void }
 
-function Overview({ view, t }: { view: View; t: Copy }) {
+function Overview({ view, t, rpc }: { view: View; t: Copy; rpc: string }) {
   const { s, pin, l, link } = view
   const g = s.governance
   const center = s.origins[0]!
@@ -160,10 +161,10 @@ function Overview({ view, t }: { view: View; t: Copy }) {
             [l('world'), pin.root.origin],
             [l('registry'), pin.root.address],
             [l('residentProgram'), pin.birth],
-            ['Vara DEV', pin.network],
+            ['Vara', pin.network],
             ['ABI / Deployment', pin.abi + ' / ' + pin.deployment],
             [l('hash'), s.hash],
-            ['RPC', rehearsal ? 'ws://127.0.0.1:19946' : 'ws://127.0.0.1:9944'],
+            ['RPC', rpc],
           ]}
         />
       </details>
@@ -171,9 +172,9 @@ function Overview({ view, t }: { view: View; t: Copy }) {
   )
 }
 
-async function connect(pin: Pin) {
+async function connect() {
   if (import.meta.env.MODE !== 'council') throw Error('LOCAL_ONLY')
-  return open(pin)
+  return createCouncilClient(selection)
 }
 
 const shortcuts: readonly Action[][] = [
@@ -212,11 +213,11 @@ function Shortcuts({
 
 const refreshInterval = 12_000
 
-function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
-  const [params, setParams] = useSearchParams()
+function Connected({ t, section, locale, target, onManagement }: { target: Target } & Props) {
+  const [params] = useSearchParams()
   const at = params.get('at')
   const [auto, setAuto] = useState(true)
-  const connection = useRef<CouncilClient | null>(null)
+  const connection = useRef<Awaited<ReturnType<typeof connect>> | null>(null)
   const [epoch, setEpoch] = useState(0)
   const l = translator(locale)
   useEffect(
@@ -227,12 +228,12 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
     [],
   )
   const query = useQuery<World>({
-    queryKey: ['snapshot', pin.network, pin.root.origin, pin.block, pin.abi, at],
+    queryKey: ['snapshot', target.genesis, target.first, target.world, target.registry, target.abi, at],
     queryFn: async ({ signal }) => {
       let client = connection.current
       const stopped = AbortSignal.any([signal, AbortSignal.timeout(refreshInterval)])
       const read = async () => {
-        client ??= await connect(pin)
+        client ??= await connect()
         if (stopped.aborted) {
           client.close()
           throw Error('CLOSED')
@@ -264,7 +265,7 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
   function link(id: number, fields: Record<string, string | number> = {}) {
     const next = new URLSearchParams()
     if (id) next.set('section', String(id))
-    next.set('world', pin.root.origin)
+    next.set('world', target.world)
     if (at !== null) next.set('at', at)
     for (const [key, value] of Object.entries(fields)) next.set(key, String(value))
     return '/project' + (next.size ? '?' + next.toString() : '')
@@ -273,10 +274,15 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
   const Icon = sectionIcons[section]!
   const disconnected = query.isError || query.failureCount > 0
   const client = connection.current
-  const view = s && client ? { s, pin, client, l, params, link } : null
+  const view = s && client ? { s, pin: client.deployment, client, l, params, link } : null
+  const canManage = !!view?.s.capabilities?.management && at === null && !disconnected
+  useEffect(() => {
+    onManagement(canManage)
+    return () => onManagement(false)
+  }, [canManage, onManagement])
   function snapshotLink(hash?: string) {
     const next = new URLSearchParams(params)
-    next.set('world', pin.root.origin)
+    next.set('world', target.world)
     next.delete('duties')
     if (hash) next.set('at', hash)
     else next.delete('at')
@@ -291,27 +297,14 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
             <Icon size={25} />
           </span>
           <div>
-            <small>
-              VARA DEV · ABI {pin.abi}
-              {rehearsal && ` · ${l('rehearsal')}`}
-            </small>
+            <small>VARA {target.environment.toUpperCase()} · ABI {target.abi}</small>
             <h1>{t.project.sections[section]![0]}</h1>
           </div>
         </div>
         <div className="commands">
-          <select
-            aria-label={l('world')}
-            value={pin.root.origin}
-            onChange={(event) => {
-              setParams({ section: String(section), world: event.target.value })
-            }}
-          >
-            {worlds.map((w) => (
-              <option key={w.root.origin} value={w.root.origin}>
-                Vara DEV / {w.root.origin.slice(2, 10)}
-              </option>
-            ))}
-          </select>
+          <span aria-label={l('world')} title={target.world} data-world={target.world}>
+            Vara {target.environment.toUpperCase()} / {target.world.slice(2, 10)}
+          </span>
           {at !== null ? (
             <Link to={snapshotLink()}>{l('latest')}</Link>
           ) : (
@@ -324,7 +317,7 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
             <RefreshCw size={16} />
             {l('refresh')}
           </button>
-          {view && view.s.capabilities?.management && at === null && !disconnected && (
+          {canManage && (
             <Link
               className="duty-link"
               aria-expanded={params.has('duties')}
@@ -362,7 +355,7 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
       {view && !view.s.capabilities?.management && (
         <p className="readonly-note">{l('readOnlyWorld')}</p>
       )}
-      {view && view.s.capabilities?.management && at === null && !disconnected && (
+      {view && canManage && (
         <>
           <Shortcuts view={view} section={section} t={t} />
           <Duties key={epoch} view={view} t={t} refresh={refresh} />
@@ -382,7 +375,7 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
       {view && (
         <>
           <Inclusion view={view} />
-          {section === 0 && <Overview view={view} t={t} />}
+          {section === 0 && <Overview view={view} t={t} rpc={view.client.target.rpc} />}
           {section === 4 && <LandView view={view} />}
           {(section === 1 || section === 2) && <GovernanceView view={view} roles={section === 1} />}
           {section === 3 && <FinanceView view={view} />}
@@ -393,7 +386,7 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
   )
 }
 
-function Session(props: Props & { pin: Pin }) {
+function Session(props: Props & { target: Target }) {
   const [cache] = useState(
     () => new QueryClient({ defaultOptions: { queries: { gcTime: 30000, retry: false } } }),
   )
@@ -407,13 +400,12 @@ function Session(props: Props & { pin: Pin }) {
 export default function Dashboard(props: Props) {
   const [params] = useSearchParams()
   const world = params.get('world')
-  const pin = world ? worlds.find((w) => w.root.origin === world) : worlds[0]
-  if (!pin)
+  if (!configured || (world !== null && world !== configured.world) || params.getAll('world').length > 1)
     return (
       <div className="dashboard wrap">
         <p role="alert">{props.t.status}</p>
         <Link to="/project">{props.t.project.name}</Link>
       </div>
     )
-  return <Session {...props} key={pin.root.origin + ':' + (params.get('at') ?? 'live')} pin={pin} />
+  return <Session {...props} key={configured.world + ':' + (params.get('at') ?? 'live')} target={configured} />
 }

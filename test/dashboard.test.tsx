@@ -1,3 +1,5 @@
+import { directCondition } from '@myaiworld/vara/networks'
+import config from '../vite.config'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -81,5 +83,33 @@ test('Discovery uses open capacity and every locale distinguishes notice, readin
       view.s.gear = height
       assert.ok(renderToStaticMarkup(<Status view={view} record={row} />).includes(view.l(label)))
     }
+  }
+})
+
+test('only the council build selects the SDK world and rejects invalid overrides', async () => {
+  assert(typeof config === 'function')
+  const build = (mode: string) => config({ command: 'build', mode })
+  const original = process.env
+  try {
+    process.env = { ...original }
+    delete process.env.VARA_NETWORK
+    delete process.env.VARA_WORLD
+    delete process.env.COUNCIL_PROFILE
+    const condition = directCondition('dev')
+    assert.ok((await build('council')).resolve?.conditions?.includes(condition))
+    process.env.VARA_NETWORK = 'dev'
+    assert.ok(!(await build('production')).resolve?.conditions?.includes(condition))
+    for (const network of ['', 'unknown', 'test', 'main']) {
+      process.env.VARA_NETWORK = network
+      assert.throws(() => build('council'), /NETWORK_UNSUPPORTED|WORLD_UNCONFIGURED/)
+    }
+    process.env.VARA_NETWORK = 'dev'
+    process.env.VARA_WORLD = 'retired'
+    assert.throws(() => build('council'), /world override/)
+    delete process.env.VARA_WORLD
+    process.env.COUNCIL_PROFILE = 'council'
+    assert.throws(() => build('council'), /profile/)
+  } finally {
+    process.env = original
   }
 })

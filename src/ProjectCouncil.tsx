@@ -64,7 +64,9 @@ export function ProjectNav({ t, section }: Props) {
   )
 }
 
-export function ProjectCouncil({ t, section, locale }: Props & { locale: Locale }) {
+export function ProjectCouncil({
+  t, section, locale, onManagement,
+}: Props & { locale: Locale; onManagement: (enabled: boolean) => void }) {
   const [params, setParams] = useSearchParams()
   const [title, notice] = t.project.sections[section]
   const location = useLocation()
@@ -74,7 +76,7 @@ export function ProjectCouncil({ t, section, locale }: Props & { locale: Locale 
   }, [section])
   if (liveProject && Dashboard) return (
     <Suspense fallback={<p className="wrap">{t.loading}</p>}>
-      <Dashboard t={t} locale={locale} section={section} />
+      <Dashboard onManagement={onManagement} t={t} locale={locale} section={section} />
     </Suspense>
   )
   const group = topics[locale][section]
