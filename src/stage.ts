@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { guardian, olympus, type Part, type Shape } from './olympus'
+import { guardian, olympus, type Part, type Shape } from '@myaiworld/assets/council'
 import { createPlanet } from './planet'
 import { GlobeTurn, Rebound } from './motion'
 

@@ -1,7 +1,17 @@
-import { Fragment, type ReactNode } from 'react'
+import {
+  programs,
+  votingTerms,
+  ledgerRole,
+  ledgerOptions,
+  groupThreshold,
+  motionKind,
+  officeName,
+} from '@myaiworld/vara/council'
+import { Check, Copy, Landmark, Moon, Sun, Cloud, Clock3 } from 'lucide-react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import type { CouncilClient, World, Pin, Motion, Change } from './councilTypes'
+import type { CouncilClient, World, CouncilPin as Pin, Motion, Change } from '@myaiworld/vara/council'
 import type { Translate } from './dashboardCopy'
 
 export type View = {
@@ -11,6 +21,195 @@ export type View = {
   l: Translate
   params: URLSearchParams
   link: (section: number, fields?: Record<string, string | number>) => string
+}
+
+function PublicId({ value, l }: { value: string; l: Translate }) {
+  const [state, setState] = useState<'copyId' | 'copiedId' | 'error'>('copyId')
+  return (
+    <span className="public-id">
+      <span>{value}</span>
+      <button
+        type="button"
+        aria-label={l(state)}
+        title={l(state)}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value)
+            setState('copiedId')
+          } catch {
+            setState('error')
+          }
+        }}
+        onBlur={() => setState('copyId')}
+      >
+        {state === 'copiedId' ? <Check size={15} /> : <Copy size={15} />}
+      </button>
+    </span>
+  )
+}
+
+export function Rules({ view: { s, l } }: { view: View }) {
+  const r = s.rules
+  return (
+    <>
+      <h2>
+        {l('rules')} <small>v{r.version}</small>
+      </h2>
+      <Facts
+        rows={[
+          ...(['explore', 'buy', 'birth', 'transfer', 'travel'] as const).map(
+            (key): [string, string] => [
+              l(key === 'travel' ? 'travelBase' : key),
+              r[key] ? r[key] + ' TVARA' : l('unquoted'),
+            ],
+          ),
+          [l('plannedSpeech'), r.windows ? r.windows.slice(3).join(' / ') : '—'],
+          [l('currentSpeech'), r.actualSpeech?.join(' / ') ?? '—'],
+          [l('roundWindow'), r.window ?? '—'],
+          [l('ruleChange'), r.next ? 'Gear ' + r.next : '—'],
+        ]}
+      />
+    </>
+  )
+}
+
+export function Observation({
+  view: { client, s, l, link },
+  x,
+  z,
+}: {
+  view: View
+  x: number
+  z: number
+}) {
+  const query = useQuery({
+    queryKey: ['observation', s.hash, x, z],
+    queryFn: () => client.observation!(s.hash, { x, z }),
+    enabled: !!client.observation,
+  })
+  const sample = query.data
+  const minutes = Math.floor((sample?.time ?? 0) / 60000)
+  const clock = [Math.floor(minutes / 60), minutes % 60]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':')
+  return (
+    <div className="observation">
+      <Link to={link(4, { x, z })}>
+        {l('station')} · {x}, {z}
+      </Link>
+      {sample ? (
+        <>
+          <span>
+            {sample.day ? <Sun size={18} /> : <Moon size={18} />}
+            {clock}
+          </span>
+          <span>{sample.temperature.toFixed(1)} °C</span>
+          <span>
+            <Cloud size={16} />
+            {l('clouds')} {sample.cloud}%
+          </span>
+        </>
+      ) : (
+        message(query, l)
+      )}
+    </div>
+  )
+}
+
+export function Treasury({ view }: { view: View }) {
+  const { s, client, l, params, pin, link } = view
+  const navigate = useNavigate()
+  const id = params.get('burn') ?? ''
+  const vault = s.vault
+  const query = useQuery({
+    queryKey: ['burn', s.hash, id],
+    enabled: !!id && !!vault && !!client.burnOrder,
+    queryFn: () => client.burnOrder!(s.hash, id),
+  })
+  if (!programs(pin).some((p) => p.id === 'treasury')) return null
+  if (!vault)
+    return (
+      <p role="alert">
+        {l('vaultTitle')} · {l('error')}
+      </p>
+    )
+  const order = query.data
+  const states = [
+    'error',
+    order && order.execute <= s.gear ? 'ready' : 'pending',
+    'byFinance',
+    'byExpiry',
+    'burnCancelled',
+  ] as const
+  return (
+    <div className="columns treasury">
+      <article>
+        <h2>
+          <Landmark size={21} />
+          {l('vaultTitle')} · TVARA
+        </h2>
+        <div className="vault-total">
+          <span>{l('spendable')}</span>
+          <strong>{vault.available}</strong>
+        </div>
+        <Facts
+          rows={[
+            [l('vaultIn'), vault.received],
+            [l('vaultTopUp'), vault.deposited],
+            [l('vaultOut'), vault.withdrawn],
+            [l('vaultWaiting'), vault.pending],
+            [l('vaultLocked'), vault.locked],
+            [l('verifiedBurn'), vault.burned],
+            [l('vaultOwner'), <PublicId key={vault.finance} value={vault.finance} l={l} />],
+          ]}
+        />
+      </article>
+      <article>
+        <h2>
+          <Clock3 size={21} />
+          {l('burnLookup')}
+        </h2>
+        <p>{l('burnNote')}</p>
+        <form
+          key={id}
+          onSubmit={(event) => {
+            event.preventDefault()
+            const burn = String(new FormData(event.currentTarget).get('burn')).toLowerCase()
+            navigate(link(3, { burn }))
+          }}
+        >
+          <label>
+            {l('proposalDigest')} · H256
+            <input
+              name="burn"
+              pattern="0x[0-9a-fA-F]{64}"
+              placeholder="0x…"
+              maxLength={66}
+              required
+              defaultValue={id}
+            />
+          </label>
+          <button>{l('find')}</button>
+        </form>
+        {order ? (
+          <>
+            <div className="burn-result">
+              {l(states[order.status] ?? 'error')} · {order.amount} TVARA
+            </div>
+            <Facts
+              rows={[
+                [l('createdAt'), `Gear ${order.created}`],
+                [l('earliest'), `Gear ${order.execute}`],
+                [l('closedAt'), order.closed ? `Gear ${order.closed}` : '—'],
+              ]}
+            />
+          </>
+        ) : id ? (
+          message(query, l)
+        ) : null}
+      </article>
+    </div>
+  )
 }
 
 export function Facts({ rows }: { rows: [ReactNode, ReactNode][] }) {
@@ -32,13 +231,18 @@ export function Progress({ view: { s, l } }: { view: View }) {
       <span>
         {l('plots')} / {l('capacity')}
       </span>
-      <strong>{((100 * s.count) / s.capacity).toFixed(3)}%</strong>
+      <strong>
+        {(100 * s.count) / s.capacity < 0.001 && s.count > 0
+          ? '<0.001'
+          : ((100 * s.count) / s.capacity).toFixed(3)}
+        %
+      </strong>
       <progress aria-label={l('plots')} value={s.count} max={s.capacity} />
       <Facts
         rows={[
           [l('initial'), s.initial.toLocaleString()],
           [l('capacity'), s.capacity.toLocaleString()],
-          [l('limit'), s.cap.toLocaleString()],
+          [l('plots'), s.count.toLocaleString()],
         ]}
       />
     </div>
@@ -105,6 +309,7 @@ export function LandView({ view }: { view: View }) {
           </form>
           {data ? (
             <>
+              {data.revealed && <Observation view={view} x={x} z={z} />}
               <svg
                 className="parcel-map"
                 viewBox="0 0 64 64"
@@ -229,6 +434,11 @@ export function Status({ record, view: { s, l } }: { record: Motion | Change; vi
   )
 }
 
+export function motionName(l: Translate, action: number) {
+  const kind = motionKind(action)
+  return kind === 'unknown' ? l('error') : l(kind)
+}
+
 function Approval({ view, m }: { view: View; m: Motion }) {
   const { l } = view
   const activated = view.s.governance?.activated
@@ -238,17 +448,27 @@ function Approval({ view, m }: { view: View; m: Motion }) {
     <>
       <Facts
         rows={[
-          [l('changes'), m.action === 1 ? l('grant') : l('revoke')],
+          [l('changes'), motionName(l, m.action)],
           [l('originalState'), l(previous)],
-          [l('requestedState'), m.action === 1 ? l('grantTerms') : l('stopFuture')],
-          [l('threshold'), m.action === 1 ? l('technical') + ' + G' + m.stage : 'G' + m.stage],
+          [
+            l('requestedState'),
+            motionKind(m.action) === 'grant'
+              ? l('grantTerms')
+              : motionKind(m.action) === 'revoke'
+                ? l('stopFuture')
+                : motionName(l, m.action),
+          ],
+          [
+            l('threshold'),
+            motionKind(m.action) !== 'revoke' ? l('technical') + ' + G' + m.stage : 'G' + m.stage,
+          ],
           [l('target'), m.shop],
           ['Code', m.code],
           ['Manifest', m.manifest],
           ['Digest', m.digest],
           [
             l('technical') + ' / ' + m.techEpoch,
-            m.action === 2 ? '—' : (m.technical ?? l('pending')),
+            motionKind(m.action) === 'revoke' ? '—' : (m.technical ?? l('pending')),
           ],
           [
             l('approve') + ' G' + m.stage + ' / ' + m.g1Epoch,
@@ -268,14 +488,14 @@ function Approval({ view, m }: { view: View; m: Motion }) {
   )
 }
 
-function Control({ view: { s, l } }: { view: View }) {
+function Control({ view: { s, l, pin } }: { view: View }) {
   return (
     <>
       {!s.finance ? (
         l('error')
       ) : (
         <>
-          {!s.finance.policy && <p role="alert">{l('error')}</p>}
+          {s.capabilities?.management && !s.finance.policy && <p role="alert">{l('error')}</p>}
           {s.finance.groups.map((group) => (
             <div key={group.delegate}>
               <h3>
@@ -289,10 +509,7 @@ function Control({ view: { s, l } }: { view: View }) {
                 rows={[
                   [l('address'), group.delegate],
                   ['Proxy', group.proxy + ' / ' + group.delay],
-                  [
-                    group.members.length === 3 ? '2/3' : group.members.length === 1 ? '1/1' : '?',
-                    group.members.join(', ') || l('error'),
-                  ],
+                  [groupThreshold(group) ?? '?', group.members.join(', ') || l('unquoted')],
                 ]}
               />
             </div>
@@ -305,6 +522,52 @@ function Control({ view: { s, l } }: { view: View }) {
         </>
       )}
     </>
+  )
+}
+
+function Voting({ view: { s, l, pin } }: { view: View }) {
+  const g = s.governance
+  const ballot = g?.voting
+  if (!g || !ballot) return null
+  const terms = votingTerms(s, pin)!
+  return (
+    <article>
+      <h2>
+        {l('voting')} · G{g.stage}
+      </h2>
+      <div className="ballot-stats">
+        <div>
+          {l('votingRound')}
+          <strong>#{ballot.round}</strong>
+          <small>
+            Gear {terms.start} – {terms.end}
+          </small>
+        </div>
+        <div>
+          {l('stageBallots')}
+          <strong>{terms.threshold ? `${ballot.votes.length} / ${terms.threshold}` : '—'}</strong>
+          <small>
+            {l('voteNotice')} · {ballot.notice}
+          </small>
+        </div>
+        <div>
+          {l('bond')}
+          <strong>{ballot.bond} TVARA</strong>
+          <small>
+            {l('hold')} · {ballot.hold}
+          </small>
+        </div>
+      </div>
+      {ballot.votes.map((vote) => (
+        <div className="record" key={vote.token}>
+          <strong>
+            #{vote.token} · v{vote.version}
+          </strong>
+          <PublicId value={vote.wallet} l={l} />
+          <span>Gear {vote.at}</span>
+        </div>
+      ))}
+    </article>
   )
 }
 
@@ -323,6 +586,8 @@ export function GovernanceView({ view, roles }: { view: View; roles: boolean }) 
         ? (g!.changes.find((c) => c.id === id) ?? client.change(s.hash, id))
         : (g!.motions.find((m) => m.id === id) ?? client.motion(s.hash, id)),
   })
+  if (!('manifest' in pin))
+    return <article>{roles ? <Control view={view} /> : <Rules view={view} />}</article>
   if (!g) return <p role="alert">{l('error')}</p>
   const m = query.data
   const { charter } = pin.root
@@ -330,6 +595,7 @@ export function GovernanceView({ view, roles }: { view: View; roles: boolean }) 
   const recent = roles ? g.changes : g.motions
   return (
     <>
+      {!roles && <Voting view={view} />}
       <div className="columns">
         {roles ? (
           <>
@@ -339,15 +605,26 @@ export function GovernanceView({ view, roles }: { view: View; roles: boolean }) 
                 rows={[
                   [l('founder'), charter.founder],
                   [l('committee'), roster.join(', ') || l('vacant')],
-                  [l('safety'), l('vacant')],
+                  [
+                    l('nominee'),
+                    g.voting?.nominee
+                      ? `${g.voting.nominee[0]} · Gear < ${g.voting.nominee[1]}`
+                      : l('none'),
+                  ],
                 ]}
               />
               {g.offices.map((row) => (
                 <div key={row.role}>
-                  <h3>{row.role === 1 ? l('technical') : 'G1'}</h3>
+                  <h3>
+                    {officeName(row.role) === 'technical'
+                      ? l('technical')
+                      : officeName(row.role) === 'leader'
+                        ? 'G1'
+                        : '—'}
+                  </h3>
                   <Facts
                     rows={[
-                      [l('address'), row.holder],
+                      [l('address'), <PublicId key={row.holder} value={row.holder} l={l} />],
                       [l('generation'), row.epoch],
                       [
                         l('pending'),
@@ -388,15 +665,7 @@ export function GovernanceView({ view, roles }: { view: View; roles: boolean }) 
               />
             </article>
             <article>
-              <h2>
-                {l('rules')} v{s.rules.version}
-              </h2>
-              <Facts
-                rows={(['birth', 'explore', 'buy', 'transfer'] as const).map((key) => [
-                  l(key),
-                  s.rules[key] + ' TVARA',
-                ])}
-              />
+              <Rules view={view} />
             </article>
           </>
         )}
@@ -418,12 +687,12 @@ export function GovernanceView({ view, roles }: { view: View; roles: boolean }) 
           >
             #{row.id}{' '}
             {'role' in row
-              ? row.role === 1
+              ? officeName(row.role) === 'technical'
                 ? l('technical')
-                : 'G1'
-              : row.action === 1
-                ? l('grant')
-                : l('revoke')}
+                : officeName(row.role) === 'leader'
+                  ? 'G1'
+                  : '—'
+              : motionName(l, row.action)}
             <Status record={row} view={view} />
           </Link>
         ))}
@@ -479,25 +748,44 @@ function OrderView({ view: { s, params, l, client, link } }: { view: View }) {
   const navigate = useNavigate()
   const payer = params.get('payer') ?? '',
     nonce = params.get('nonce') ?? ''
+  const ledger = ledgerRole(params.get('ledger'))
   const query = useQuery({
-    queryKey: ['order', s.hash, payer, nonce],
+    queryKey: ['order', s.hash, payer, nonce, ledger],
     enabled: !!payer && !!nonce,
-    queryFn: () => client.order(s.hash, payer, nonce),
+    queryFn: () => client.order(s.hash, payer, nonce, ledger),
   })
   const data = query.data
   return (
     <article>
       <h2>{l('order')}</h2>
       <form
-        key={payer + nonce}
+        key={[payer, nonce, ledger].join()}
         onSubmit={(e) => {
           e.preventDefault()
           const form = new FormData(e.currentTarget)
           navigate(
-            link(3, { payer: String(form.get('payer')).trim(), nonce: String(form.get('nonce')) }),
+            link(3, {
+              payer: String(form.get('payer')).trim(),
+              nonce: String(form.get('nonce')),
+              ...(form.get('ledger') ? { ledger: String(form.get('ledger')) } : {}),
+            }),
           )
         }}
       >
+        <label>
+          {l('programLedger')}
+          <select
+            name="ledger"
+            defaultValue={ledgerOptions().find((o) => o.role === ledger)?.id ?? ''}
+          >
+            <option value="">{l('autoLedger')}</option>
+            {ledgerOptions().map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="wide">
           {l('payer')}
           <input name="payer" required defaultValue={payer} />
@@ -514,6 +802,11 @@ function OrderView({ view: { s, params, l, client, link } }: { view: View }) {
           <>
             <Facts
               rows={[
+                [
+                  l('programLedger'),
+                  data.ledger ? ledgerOptions().find((o) => o.role === data.ledger)?.label : '—',
+                ],
+                [l('rules'), data.version ?? '—'],
                 [l('source'), data.source],
                 [l('action'), data.action],
                 [l('round'), data.round],
@@ -545,6 +838,8 @@ function OrderView({ view: { s, params, l, client, link } }: { view: View }) {
               />
             ))}
           </>
+        ) : query.error?.message === 'AMBIGUOUS_LEDGER' ? (
+          <p role="alert">{l('conflict')}</p>
         ) : (
           message(query, l)
         ))}
@@ -605,6 +900,7 @@ export function FinanceView({ view }: { view: View }) {
   )
   return (
     <>
+      <Treasury view={view} />
       <div className="columns">
         <article>
           <h2>{l('free')} / TVARA</h2>
@@ -706,8 +1002,8 @@ export function FinanceView({ view }: { view: View }) {
                   rows={[
                     ['Hash', a.hash],
                     [l('address'), a.delegate],
-                    [l('earliest'), a.height + 30],
-                    [l('remaining'), Math.max(0, a.height + 30 - s.native)],
+                    [l('earliest'), a.ready ?? '—'],
+                    [l('remaining'), a.ready === undefined ? '—' : Math.max(0, a.ready - s.native)],
                   ]}
                 />
               ))}

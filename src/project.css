@@ -1,7 +1,7 @@
 /* Hallmark · scope: app · genre: modern-minimal · theme: custom · idea: "Read a public register under the golden temple" · signature: the temple index and folding register · nav: six sections · body: Inter · accent: gold */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, keep the active tab visible on narrow screens */
 .council-bar { background: var(--night); color: var(--ivory) }
-.council-bar .bar, .register {
+.council-bar .bar {
   width: min(93.8%, var(--container));
   margin-inline: auto;
   padding: 0;
@@ -29,46 +29,6 @@
 }
 .council-tabs a:hover::after { transform: scaleX(.35) }
 .council-tabs a[aria-current]::after { transform: scaleX(1) }
-.register {
-  display: grid; grid-template-columns: minmax(0, 1fr);
-  gap: 24px; padding-block: clamp(24px, 3vw, 48px);
-}
-.ledger, .crosslinks { border-radius: 16px; padding: clamp(24px, 3vw, 48px) }
-.ledger { background: var(--color-paper-2); border: 1px solid var(--color-rule); align-self: stretch }
-.chapter-head, .chapter-head span, .entry button, .crosslinks a {
-  display: flex; align-items: center; gap: 16px;
-}
-.chapter-head { flex-wrap: wrap; justify-content: space-between }
-.chapter-head h1 { text-wrap: balance; font-size: 2rem }
-.chapter-head span { color: var(--color-muted); font-size: var(--text-sm); gap: 8px }
-.chapter-notice { color: var(--color-muted); margin: 16px 0 24px; line-height: 1.75 }
-.entries { border-top: 1px solid var(--color-rule) }
-.entry { border-bottom: 1px solid var(--color-rule) }
-.entry button { text-align: start; font-weight: 600; width: 100%; cursor: pointer; padding: 12px 0 }
-.entry svg, .crosslinks svg { flex: none }
-.entry button:is(:hover,:focus-visible,[aria-expanded=true]), .entry svg { color: var(--primary) }
-.entry svg:last-child, .crosslinks svg:last-child {
-  margin-inline-start: auto; transition: transform var(--dur-short) var(--ease-out);
-}
-.entry button[aria-expanded=true] svg:last-child { transform: rotate(180deg) }
-.entry p { color: var(--color-muted); line-height: 1.8; padding: 4px 24px 20px 36px }
-.crosslinks { color: var(--ivory); background: var(--ocean) }
-.crosslinks img { width: 88px }
-.crosslinks h2 { color: var(--sun); font-size: var(--text-lg); margin-bottom: 0 }
-.crosslinks a { min-height: 54px; border-inline-start: 1px solid color-mix(in srgb,var(--ivory) 25%,var(--ocean)) }
-.crosslinks a:is(:hover,:focus-visible) { color: var(--sun); outline-color: var(--gold) }
-.crosslinks a:is(:hover,:focus-visible) svg:last-child { transform: translateX(4px) }
-@media (prefers-reduced-motion: no-preference) {
-  .register[data-interacted] .entry p, .register[data-interacted] .entries { animation: unfold var(--dur-short) var(--ease-out) }
-  @keyframes unfold { from { opacity: .45; transform: translateY(4px) } }
-}
-@media (min-width: 78rem) {
-  .crosslinks {
-    display: grid; align-items: center; padding-block: 16px; gap: 16px;
-    grid-template-columns: auto auto repeat(3, minmax(0, 1fr));
-  }
-  .crosslinks a { padding-inline: 16px 8px; gap: 12px }
-}
 @media (max-width: 86rem) {
   .council-tabs { gap: 16px }
   .council-bar .bar { column-gap: 12px }
@@ -79,22 +39,120 @@
   .council-tabs { grid-area: 2 / 1 / 3 / -1; gap: 24px; border-top: 1px solid var(--ocean) }
   .council-tabs a { min-height: 48px }
 }
-@media (width < 78rem) {
-  .register { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 20px }
-  .crosslinks img { float: right; width: 64px; margin: -12px 0 4px }
-  .crosslinks h2 { margin: 4px 0 24px }
-  .crosslinks a { clear: both; border-inline: none; border-top: 1px solid color-mix(in srgb,var(--ivory) 25%,var(--ocean)) }
-  .chapter-head h1 { font-size: var(--text-xl) }
-  .entry p { padding-inline: 0 }
-  .entry button { gap: 8px }
-}
 @media (max-width: 32rem) {
   .council-bar .language { gap: 2px; padding-inline: 8px }
   .council-bar .brand { font-size: var(--text-md) }
   .council-bar .emblem { width: 32px }
-  .ledger, .crosslinks { padding: 20px }
-  .chapter-head { gap: 8px }
-  .chapter-notice { margin-bottom: 20px }
 }
-.entry button:active, .crosslinks a:active, .council-tabs a:active { opacity: .8 }
-.entry button:disabled { cursor: default; color: var(--color-muted) }
+.council-tabs a:active { opacity: .8 }
+
+.static-preview {
+  --inset: clamp(20px, 2.5vw, 36px);
+  padding-block: clamp(18px, 2.5vw, 36px);
+  overflow-wrap: anywhere;
+}
+.static-preview .hall-links { margin-bottom: 18px; flex-wrap: wrap; gap: 8px 24px }
+.static-preview .hall-links a { padding-block: 10px }
+.static-preview :is(.preview-title, .guide-heading, .guide-controls, .guide-field, .guide-controls label,
+  .guide-search button, .guide-search p, .entry button, .crosslinks a, .forum-stages a, .forum-evidence a) {
+  display: flex; align-items: center; gap: 12px;
+}
+.static-preview svg { flex: none }
+.static-preview .preview-title {
+  position: relative; isolation: isolate; overflow: hidden; justify-content: space-between;
+  padding: var(--inset) clamp(20px, 4vw, 60px); border-radius: 18px;
+  background: radial-gradient(ellipse at 85% 95%, #12726f, transparent 55%), linear-gradient(115deg, var(--night), var(--ocean));
+  color: var(--ivory); box-shadow: inset 0 -3px var(--gold);
+}
+.static-preview .preview-title::after {
+  content: ''; position: absolute; z-index: -1; inset: 0;
+  background: repeating-radial-gradient(circle at calc(100% - 140px) 60%, transparent 0 47px, #72dbca24 48px, transparent 49px 68px);
+  mask-image: linear-gradient(to right, transparent 40%, black);
+}
+.static-preview .preview-title img { width: clamp(120px, 13vw, 182px); flex: none }
+.static-preview .preview-title span {
+  display: inline-flex; align-items: center; gap: 8px; color: var(--jade); font-size: var(--text-sm); font-weight: 600;
+}
+.static-preview .preview-title h1 { font-size: clamp(1.75rem, 3.4vw, 3rem); line-height: 1.15; margin: 10px 0 14px; color: var(--sun) }
+.static-preview .preview-title p { line-height: 1.7; max-width: 72ch }
+.static-preview .preview-columns {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: 22px; margin-top: 22px; align-items: start;
+}
+.static-preview :is(.ledger, .crosslinks, .forum-status) {
+  background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: 16px;
+  padding: var(--inset); box-shadow: 0 7px 16px #06253906;
+}
+.static-preview h2 { font-size: var(--text-xl); line-height: 1.25 }
+.static-preview :is(.guide-heading svg, .entry svg, .crosslinks svg, .forum-status svg) { color: var(--primary) }
+.static-preview :is(.guide-caution, .forum-status p) { color: var(--color-muted); margin-top: 12px; line-height: 1.75 }
+.static-preview .guide-search { display: block; margin: 20px 0 }
+.static-preview .guide-controls { flex-wrap: wrap; gap: 6px 20px }
+.static-preview .guide-field {
+  flex: 1 1 15rem; min-width: 0; padding-inline: 14px 4px; border-radius: 10px;
+  border: 1px solid var(--color-muted); color: var(--color-muted); background: white;
+}
+.static-preview .guide-field:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px }
+.static-preview .guide-field input { flex: 1; min-width: 0; height: 46px; outline: none; color: var(--deep) }
+.static-preview .guide-field input::placeholder { color: var(--color-muted) }
+.static-preview .guide-field input::-webkit-search-cancel-button { display: none }
+.static-preview .guide-search button { justify-content: center; width: 42px; height: 42px; cursor: pointer }
+.static-preview .guide-controls label { min-height: 44px; gap: 8px; cursor: pointer; font-size: var(--text-sm) }
+.static-preview .guide-controls input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--primary) }
+.static-preview .guide-search p { padding: 14px 0 6px; color: var(--color-muted); font-size: var(--text-sm) }
+.static-preview .guide-search a {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px;
+  border-bottom: 1px solid var(--color-rule); color: var(--primary);
+}
+.static-preview .guide-search small { grid-column: 1/-1; color: var(--deep); font-size: var(--text-sm) }
+.static-preview .entry, .static-preview .crosslinks a { border-top: 1px solid var(--color-rule) }
+.static-preview .entry button {
+  text-align: start; font-weight: 600; width: 100%; cursor: pointer; padding: 16px 12px;
+}
+.static-preview .entry:has([aria-expanded=true]) {
+  background: var(--color-paper-3); box-shadow: inset 3px 0 var(--primary);
+}
+.static-preview .entry button[aria-expanded=true] { color: var(--primary) }
+.static-preview :is(.entry button, .crosslinks a, .guide-search a, .forum-stages a:not([aria-current])):is(:hover,:focus-visible) {
+  background: var(--color-paper-3); color: var(--primary);
+}
+.static-preview :is(.entry, .crosslinks) svg:last-child {
+  margin-inline-start: auto; transition: transform var(--dur-short) var(--ease-out);
+}
+.static-preview .entry button[aria-expanded=true] svg:last-child { transform: rotate(180deg) }
+.static-preview .entry p { line-height: 1.8; padding: 0 24px 20px 45px }
+.static-preview .crosslinks h2 { margin-bottom: 20px }
+.static-preview .crosslinks a { min-height: 60px; padding: 10px 4px; font-weight: 550 }
+.static-preview .forum-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 22px }
+.static-preview .forum-stages a {
+  border-radius: 12px; border: 1px solid var(--color-rule); padding: 16px 20px; font-weight: 600; background: var(--color-paper-2);
+}
+.static-preview .forum-stages span { margin-left: auto; font: bold var(--text-lg) var(--font-display); color: var(--color-muted) }
+.static-preview .forum-stages a[aria-current] { background: var(--primary); color: var(--ivory); border-color: var(--primary) }
+.static-preview .forum-stages a[aria-current] span { color: var(--sun) }
+.static-preview .forum-status { background: var(--color-paper-3) }
+.static-preview .forum-status h2 { margin-top: 18px }
+.static-preview .forum-evidence { border-top: 1px solid var(--color-rule); padding-top: 20px }
+.static-preview .forum-evidence h3 { font-size: var(--text-lg); margin-bottom: 8px }
+.static-preview .forum-evidence a {
+  width: fit-content; min-height: 44px; margin-top: 12px; font-weight: 600; color: var(--primary); text-decoration: underline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .static-preview .crosslinks a:is(:hover,:focus-visible) svg:last-child { transform: translateX(4px) }
+  .static-preview[data-interacted] .entry p { animation: unfold var(--dur-short) var(--ease-out) }
+  @keyframes unfold { from { opacity: .45; transform: translateY(4px) } }
+}
+@media (max-width: 52rem) {
+  .static-preview .preview-columns, .static-preview .forum-stages { grid-template-columns: minmax(0, 1fr); margin-top: 16px; gap: 16px }
+  .static-preview .forum-stages { gap: 6px }
+  .static-preview .forum-stages a { padding: 10px 16px }
+  .static-preview .forum-status { grid-row: 1 }
+  .static-preview .forum-status svg { float: right; margin-inline-start: 12px }
+  .static-preview .forum-status h2 { margin-top: 0 }
+}
+@media (max-width: 36rem) {
+  .static-preview .preview-title img { position: absolute; width: 64px; right: 12px; top: 6px }
+  .static-preview .preview-title span { padding-right: 56px }
+  .static-preview .preview-title h1 { margin-top: 24px }
+  .static-preview .entry p { padding-inline: 16px }
+  .static-preview h2 { font-size: var(--text-lg) }
+}

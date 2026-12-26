@@ -61,7 +61,7 @@ export async function verifyLoading(browser, url) {
       })
       for (const selector of ['.forum', '.project']) {
         await page.locator(selector).click()
-        await page.locator(selector === '.project' ? '.register' : '.detail').waitFor()
+        await page.locator(selector === '.project' ? '.entries' : '.forum-evidence').waitFor()
         assert.deepEqual(await zoomInputs(page), {
           viewport: false, pinch: false, doubleTap: false, wheel: false, keys: false, other: false,
         })

@@ -1,58 +1,32 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { emblem } from '@myaiworld/assets/branding'
+import { supportsManagement } from '@myaiworld/vara/council'
+import { deployment } from './deployment.ts'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig, type Plugin } from 'vite'
-
-// Only the explicitly selected local build can include the development adapter.
-function councilBuild() {
-  if ((process.env.VARA_NETWORK || 'dev') !== 'dev') throw Error('Council requires local DEV')
-  const sdk = resolve(
-    process.env.MAW_FOUNDATION_SDK_DIR || process.env.COUNCIL_SDK_DIR || '../blockchain/vara/dist',
-  )
-  const worlds = JSON.parse(readFileSync(resolve(sdk, 'foundation.council.json'), 'utf8'))
-  const game = JSON.parse(readFileSync(resolve(sdk, 'foundation.world.json'), 'utf8'))
-  const source = readFileSync(resolve(sdk, 'foundation.council.mjs'))
-  const pin = worlds[0]
-  if (
-    !Array.isArray(worlds) ||
-    worlds.length !== 1 ||
-    pin?.deployment !== 28 ||
-    pin.abi !== 28 ||
-    pin.root?.address !== game.registry ||
-    pin.root?.origin !== game.world ||
-    pin.block !== game.first ||
-    !Array.isArray(pin.codes) ||
-    pin.codes.length !== 10 ||
-    new Set(pin.codes).size !== 10 ||
-    pin.root?.code !== pin.codes[0] ||
-    ![pin.network, pin.block, pin.root.address, pin.root.origin, pin.birth, ...pin.codes].every(
-      (id) => typeof id === 'string' && /^0x[0-9a-f]{64}$/.test(id) && !/^0x0+$/.test(id),
-    ) ||
-    ![pin.network, ...pin.codes].every((id) => source.includes(id))
-  )
-    throw Error('Inconsistent DEV council bundle. Run foundation:browser in blockchain/vara.')
-  return {
-    define: { __councilWorlds: JSON.stringify(worlds) },
-    build: { outDir: 'dist-council' },
-    plugins: [
-      {
-        name: 'council-local-sdk',
-        generateBundle() {
-          this.emitFile({ type: 'asset', fileName: 'council.browser.mjs', source })
-        },
-      } satisfies Plugin,
-    ],
-  }
-}
+import { defineConfig } from 'vite'
 
 export default defineConfig(({ mode }) => {
-  const local = mode === 'council' ? councilBuild() : undefined
+  const local = mode === 'council' ? deployment() : undefined
   return {
-    ...local,
+    define: {
+      __councilRehearsal: JSON.stringify(local?.rehearsal ?? false),
+      __councilManagement: JSON.stringify(!!local && supportsManagement(local.pin)),
+      __councilWorlds: JSON.stringify(local ? [local.pin] : []),
+    },
+    build: { outDir: local ? 'dist-council' : 'dist' },
     base: './',
-    plugins: [react(), tailwindcss(), ...(local?.plugins ?? [])],
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        name: 'council-brand',
+        transformIndexHtml: {
+          order: 'pre',
+          handler: (html) => html.replaceAll('__COUNCIL_EMBLEM__', emblem),
+        },
+      },
+    ],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   }
 })

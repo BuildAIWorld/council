@@ -1,0 +1,92 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
+import { ContractExplorer, ExplorerResult } from '../src/ContractExplorer'
+import type { ExplorerMethod } from '@myaiworld/vara/council'
+import { translator } from '../src/dashboardCopy'
+import { languages, type Locale } from '../src/i18n'
+import type { View } from '../src/WorldViews'
+
+const base: ExplorerMethod = {
+  program: 'world-registry',
+  role: 0,
+  id: 'world-registry:Directory.Descriptor',
+  address: '0x' + 'a'.repeat(64),
+  method: 'Directory.Descriptor',
+  section: 0,
+  kind: 'read',
+  signature: '',
+  output: 'H256',
+  source: 'read',
+  actions: [],
+  fields: [],
+}
+function render(catalog: ExplorerMethod[], query: string, locale: Locale = 'en') {
+  const view = {
+    pin: { root: { charter: {} } },
+    l: translator(locale),
+    s: {
+      capabilities: { management: true, scheduleRules: true },
+      hash: base.address,
+      governance: { missing: [] },
+    },
+    params: new URLSearchParams(query),
+    client: { catalog },
+    link: (_: number, fields: Record<string, string>) => '/project?' + new URLSearchParams(fields),
+  } as unknown as View
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <ContractExplorer view={view} locale={locale} section={0} />
+    </MemoryRouter>,
+  )
+}
+
+test('program links include methods from other sections, including role zero and undeployed slots', () => {
+  const rows = [
+    base,
+    { ...base, section: 2, id: 'status', method: 'Admission.Status' },
+    { ...base, role: 10, program: 'treasury', address: null, id: 'vault', method: 'Vault.Summary' },
+  ]
+  const registry = render(rows, 'program=0')
+  assert.match(registry, /Admission.Status/)
+  assert.doesNotMatch(registry, /Vault.Summary/)
+  const treasury = render(rows, 'program=10')
+  assert.equal(render(rows, 'program=treasury'), treasury)
+  assert.match(treasury, /Not deployed in this world/)
+  assert.doesNotMatch(treasury, /<form|Directory.Descriptor/)
+})
+
+test('forms link to dedicated duties only, never for pinned blocks or callbacks', () => {
+  const row = {
+    ...base,
+    kind: 'write' as const,
+    method: 'Settlement.RetryPayment',
+    role: 4,
+    program: 'world',
+    actions: ['retryPayment'],
+  }
+  assert.match(render([row], ''), /duties=1&amp;action=retryPayment&amp;ledger=world/)
+  assert.doesNotMatch(render([row], 'at=hash'), /href=|<form/)
+  const blocked = render([{ ...row, kind: 'callback', source: 'WorldRegistry' }], '')
+  assert.match(blocked, /WorldRegistry/)
+  assert.doesNotMatch(blocked, /href=|<form/)
+})
+
+test('five languages render query fields, exact amounts and escaped untrusted text', () => {
+  for (const locale of Object.keys(languages) as Locale[]) {
+    const page = render([{ ...base, fields: [{ name: 'nonce', type: 'u128' }] }], '', locale)
+    assert.match(page, /name="nonce"/)
+    const result = renderToStaticMarkup(
+      <ExplorerResult
+        locale={locale}
+        names="finance received deposited locked pendingBurn withdrawn available burned"
+        value={['<script>', '340282366920938463463374607431768211455', 0, 0, 0, 0, 0, 0]}
+        empty="—"
+      />,
+    )
+    assert.match(result, /340282366920938463463374607431768211455/)
+    assert.match(result, /&lt;script&gt;/)
+    assert.doesNotMatch(result, /undefined/)
+  }
+})

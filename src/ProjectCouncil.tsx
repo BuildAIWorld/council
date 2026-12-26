@@ -1,16 +1,17 @@
+import { temple } from '@myaiworld/assets/branding'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
   Blocks, BookOpen, ChevronDown, ChevronRight, CircleDollarSign, FileCheck2,
   Globe2, History, Landmark, Layers, LockKeyhole, Map, MessagesSquare, RadioTower,
-  Receipt, ScrollText, ShieldCheck, Unplug, Users, Vote, Wallet,
+  Receipt, ScrollText, ShieldCheck, Users, Vote, Wallet,
 } from 'lucide-react'
 import type { Copy, Locale } from './i18n'
+import { GuideHeading, GuideSearch, PreviewTitle } from './PreviewGuide'
 import { topics } from './projectTopics'
 import { liveProject } from './liveProject'
 
 const Dashboard = import.meta.env?.MODE === 'council' ? lazy(() => import('./Dashboard')) : null
-const temple = new URL('./temple.svg', import.meta.url).href
 // Section numbers are public bookmarks, independent of the navbar order.
 const order = [0, 4, 3, 2, 1, 5] as const
 type Section = typeof order[number]
@@ -79,49 +80,48 @@ export function ProjectCouncil({ t, section, locale }: Props & { locale: Locale 
   const group = topics[locale][section]
   const item = params.get('item') ?? '0'
   return (
-    <section className="register" data-interacted={initialKey.current !== location.key || undefined} aria-labelledby="chapter">
-      <div className="ledger">
-        <div className="chapter-head">
-          <h1 id="chapter" aria-live="polite">{title}</h1>
-          <span><Unplug size={16} aria-hidden="true" />{t.status}</span>
+    <section className="wrap static-preview" data-interacted={initialKey.current !== location.key || undefined} aria-labelledby="chapter">
+      <PreviewTitle title={title} notice={notice} art={temple} t={t} />
+      <div className="preview-columns">
+        <div className="ledger">
+          <GuideHeading locale={locale} responses={section === 5} />
+          <GuideSearch key={`${location.key}-${locale}`} t={t} locale={locale} section={section} hall="project" />
+          <div className="entries" key={section}>
+            {group.map(([label, rule], i) => {
+              const Icon = icons[section][i]!
+              const open = item === String(i)
+              const id = 'topic-' + i
+              return (
+                <div className="entry" key={id}>
+                  <button type="button" aria-expanded={open} aria-controls={id} onClick={() => {
+                    const next = new URLSearchParams(params)
+                    next.set('item', open ? 'none' : String(i))
+                    setParams(next)
+                  }}>
+                    <Icon aria-hidden="true" size={21} />
+                    {label}
+                    <ChevronDown aria-hidden="true" size={18} />
+                  </button>
+                  <p id={id} hidden={!open}>{rule}</p>
+                </div>
+              )
+            })}
+          </div>
         </div>
-        <p className="chapter-notice">{notice}</p>
-        <div className="entries" key={section}>
-          {group.map(([label, rule], i) => {
-            const Icon = icons[section][i]!
-            const open = item === String(i)
-            const id = 'topic-' + i
+        <aside className="crosslinks" aria-labelledby="related">
+          <h2 id="related">{t.project.related}</h2>
+          {related[section].map(id => {
+            const Icon = sections[id]
             return (
-              <div className="entry" key={id}>
-                <button type="button" aria-expanded={open} aria-controls={id} onClick={() => {
-                  const next = new URLSearchParams(params)
-                  next.set('item', open ? 'none' : String(i))
-                  setParams(next)
-                }}>
-                  <Icon aria-hidden="true" size={21} />
-                  {label}
-                  <ChevronDown aria-hidden="true" size={18} />
-                </button>
-                <p id={id} hidden={!open}>{rule}</p>
-              </div>
+              <Link key={id} to={path(id, params)}>
+                <Icon aria-hidden="true" size={19} />
+                {t.project.sections[id][0]}
+                <ChevronRight aria-hidden="true" size={17} />
+              </Link>
             )
           })}
-        </div>
+        </aside>
       </div>
-      <aside className="crosslinks" aria-labelledby="related">
-        <img src={temple} alt="" width="160" height="144" />
-        <h2 id="related">{t.project.related}</h2>
-        {related[section].map(id => {
-          const Icon = sections[id]
-          return (
-            <Link key={id} to={path(id, params)}>
-              <Icon aria-hidden="true" size={19} />
-              {t.project.sections[id][0]}
-              <ChevronRight aria-hidden="true" size={17} />
-            </Link>
-          )
-        })}
-      </aside>
     </section>
   )
 }

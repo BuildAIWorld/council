@@ -1,12 +1,27 @@
+import { open, programs, officeName } from '@myaiworld/vara/council'
 import { useEffect, useRef, useState } from 'react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronRight, RefreshCw, ShieldCheck } from 'lucide-react'
+import {
+  ChevronRight,
+  RefreshCw,
+  ShieldCheck,
+  Globe2,
+  Landmark,
+  ScrollText,
+  Users,
+  Map,
+  MessagesSquare,
+  Layers,
+  Wallet,
+} from 'lucide-react'
 import type { Copy, Locale } from './i18n'
-import type { CouncilClient, CouncilSDK, Pin, World } from './councilTypes'
+import type { Action, CouncilClient, CouncilPin as Pin, World } from '@myaiworld/vara/council'
 import { topics } from './projectTopics'
-import { worlds } from './liveProject'
+import { rehearsal, worlds } from './liveProject'
 import { translator } from './dashboardCopy'
+import { ContractExplorer } from './ContractExplorer'
+import { managed, managementCopy } from './managementCopy'
 import { Duties } from './Duties'
 import {
   Inclusion,
@@ -16,14 +31,20 @@ import {
   Status,
   Facts,
   Progress,
+  Observation,
+  motionName,
+  Rules,
   type View,
 } from './WorldViews'
+
+const sectionIcons = [Globe2, Users, ScrollText, Landmark, Map, MessagesSquare]
 
 type Props = { t: Copy; locale: Locale; section: number }
 
 function Overview({ view, t }: { view: View; t: Copy }) {
   const { s, pin, l, link } = view
   const g = s.governance
+  const center = s.origins[0]!
   const notices = [
     ...(g?.motions ?? [])
       .filter((m) => !m.executed && !m.stale && m.until > s.gear)
@@ -37,8 +58,12 @@ function Overview({ view, t }: { view: View; t: Copy }) {
           [
             [4, l('people'), s.population.toLocaleString()],
             [4, l('plots'), s.count.toLocaleString()],
-            [3, l('projectSent'), s.funds?.projectSent],
-            [3, l('free'), s.finance?.free],
+            [3, l('received'), s.funds?.received],
+            [
+              3,
+              s.vault ? l('vaultTitle') + ' · ' + l('spendable') : l('free'),
+              s.vault?.available ?? s.finance?.free,
+            ],
           ] as const
         ).map(([id, title, value]) => (
           <Link key={title} to={link(id)}>
@@ -57,63 +82,74 @@ function Overview({ view, t }: { view: View; t: Copy }) {
           <Link className="progress-link" to={link(4)}>
             <Progress view={view} />
           </Link>
-          <h2>
-            {l('rules')} v{s.rules.version}
-          </h2>
-          <Facts
-            rows={(['birth', 'explore', 'buy', 'transfer'] as const).map((key) => [
-              l(key),
-              s.rules[key] + ' TVARA',
-            ])}
-          />
+          <Observation view={view} x={center.x} z={center.z} />
+          <Rules view={view} />
         </article>
         <article>
-          <h2>{l('motions')}</h2>
-          {!g || g.missing.length
-            ? l('error')
-            : !g.motions.length
-              ? l('empty')
-              : g.motions.slice(0, 3).map((m) => (
-                  <Link key={m.id} className="record" to={link(2, { id: m.id })}>
-                    #{m.id} {l(m.action === 1 ? 'grant' : 'revoke')}{' '}
-                    <Status record={m} view={view} />
-                  </Link>
-                ))}
-          <h2>{l('pending')}</h2>
-          {!g
-            ? l('error')
-            : notices.length
-              ? notices.map((n) => (
-                  <Link
-                    key={n.section + '-' + n.id}
-                    className="record"
-                    to={link(n.section, { id: n.id })}
-                  >
-                    {t.project.sections[n.section]![0]} #{n.id} <span>Gear {n.until}</span>
-                  </Link>
-                ))
-              : !s.finance
+          <h2>{l('programs')}</h2>
+          <div className="program-strip">
+            {programs(pin).map(({ code, id, section: to, label: name }) => {
+              return (
+                <Link key={code} to={link(to, { program: id })} title={code}>
+                  <Layers size={14} />
+                  {name}
+                </Link>
+              )
+            })}
+          </div>
+          {s.capabilities?.management && (
+            <>
+              <h2>{l('motions')}</h2>
+              {!g || g.missing.length
                 ? l('error')
-                : !s.finance.announcements.length && l('empty')}
-          {s.finance?.announcements.map((a) => (
-            <Link className="record" key={a.hash} to={link(3)}>
-              {l('noticeList')}{' '}
-              <span>
-                {l('native')} {a.height + 30}
-              </span>
-            </Link>
-          ))}
-          <h2>{t.project.sections[1][0]}</h2>
-          {g?.offices.map((o) => (
-            <Link className="record" key={o.role} to={link(1)}>
-              {o.role === 1 ? l('technical') : 'G1'}{' '}
-              <code title={o.holder}>
-                {o.holder.slice(0, 10)}…{o.holder.slice(-8)}
-              </code>
-            </Link>
-          ))}
-          {g && g.offices.length > 1 && g.offices[0]?.holder === g.offices[1]?.holder && (
-            <p>{l('combined')}</p>
+                : !g.motions.length
+                  ? l('empty')
+                  : g.motions.slice(0, 3).map((m) => (
+                      <Link key={m.id} className="record" to={link(2, { id: m.id })}>
+                        #{m.id} {motionName(l, m.action)} <Status record={m} view={view} />
+                      </Link>
+                    ))}
+              <h2>{l('pending')}</h2>
+              {!g
+                ? l('error')
+                : notices.length
+                  ? notices.map((n) => (
+                      <Link
+                        key={n.section + '-' + n.id}
+                        className="record"
+                        to={link(n.section, { id: n.id })}
+                      >
+                        {t.project.sections[n.section]![0]} #{n.id} <span>Gear {n.until}</span>
+                      </Link>
+                    ))
+                  : !s.finance
+                    ? l('error')
+                    : !s.finance.announcements.length && l('empty')}
+              {s.finance?.announcements.map((a) => (
+                <Link className="record" key={a.hash} to={link(3)}>
+                  {l('noticeList')}{' '}
+                  <span>
+                    {l('native')} {a.ready ?? '—'}
+                  </span>
+                </Link>
+              ))}
+              <h2>{t.project.sections[1][0]}</h2>
+              {g?.offices.map((o) => (
+                <Link className="record" key={o.role} to={link(1)}>
+                  {officeName(o.role) === 'technical'
+                    ? l('technical')
+                    : officeName(o.role) === 'leader'
+                      ? 'G1'
+                      : '—'}{' '}
+                  <code title={o.holder}>
+                    {o.holder.slice(0, 10)}…{o.holder.slice(-8)}
+                  </code>
+                </Link>
+              ))}
+              {g && g.offices.length > 1 && g.offices[0]?.holder === g.offices[1]?.holder && (
+                <p>{l('combined')}</p>
+              )}
+            </>
           )}
         </article>
       </div>
@@ -127,7 +163,7 @@ function Overview({ view, t }: { view: View; t: Copy }) {
             ['Vara DEV', pin.network],
             ['ABI / Deployment', pin.abi + ' / ' + pin.deployment],
             [l('hash'), s.hash],
-            ['RPC', 'ws://127.0.0.1:9944'],
+            ['RPC', rehearsal ? 'ws://127.0.0.1:19946' : 'ws://127.0.0.1:9944'],
           ]}
         />
       </details>
@@ -136,9 +172,42 @@ function Overview({ view, t }: { view: View; t: Copy }) {
 }
 
 async function connect(pin: Pin) {
-  const url = new URL('./council.browser.mjs', document.baseURI)
-  const sdk: CouncilSDK = await import(/* @vite-ignore */ url.href)
-  return sdk.open(pin)
+  if (import.meta.env.MODE !== 'council') throw Error('LOCAL_ONLY')
+  return open(pin)
+}
+
+const shortcuts: readonly Action[][] = [
+  ['grant', 'scheduleRules', 'deposit'],
+  ['appoint', 'transferReview', 'finish'],
+  ['scheduleRules', 'grant', 'approve', 'execute', 'lockStake', 'voteStage'],
+  ['deposit', 'spend', 'scheduleBurn', 'confirmBurn', 'pay', 'retryPayment'],
+  ['recoverBirth', 'resumePurchase', 'deliverStock', 'closeAction'],
+  [],
+]
+
+function Shortcuts({
+  view: { s, link, l },
+  section,
+  t,
+}: { view: View } & Pick<Props, 'section' | 't'>) {
+  const m = managementCopy(t)
+  const items = shortcuts[section]!.filter((action) =>
+    action === 'scheduleRules'
+      ? s.capabilities?.scheduleRules
+      : s.vault || !['deposit', 'spend', 'scheduleBurn', 'confirmBurn'].includes(action),
+  )
+  if (!items.length || !s.governance || s.governance.missing.length) return null
+  return (
+    <nav className="quick-actions" aria-label={l('quickActions')}>
+      <strong>{l('quickActions')}</strong>
+      {items.map((action) => (
+        <Link key={action} to={link(section, { duties: 1, action })}>
+          {managed(action) ? m(action) : l(action)}
+          <ChevronRight size={15} />
+        </Link>
+      ))}
+    </nav>
+  )
 }
 
 const refreshInterval = 12_000
@@ -201,6 +270,7 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
     return '/project' + (next.size ? '?' + next.toString() : '')
   }
   const s = query.data
+  const Icon = sectionIcons[section]!
   const disconnected = query.isError || query.failureCount > 0
   const client = connection.current
   const view = s && client ? { s, pin, client, l, params, link } : null
@@ -216,7 +286,18 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
   return (
     <section className="dashboard wrap">
       <div className="dashline">
-        <h1>{t.project.sections[section]![0]}</h1>
+        <div className="section-heading">
+          <span className="section-seal">
+            <Icon size={25} />
+          </span>
+          <div>
+            <small>
+              VARA DEV · ABI {pin.abi}
+              {rehearsal && ` · ${l('rehearsal')}`}
+            </small>
+            <h1>{t.project.sections[section]![0]}</h1>
+          </div>
+        </div>
         <div className="commands">
           <select
             aria-label={l('world')}
@@ -243,6 +324,16 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
             <RefreshCw size={16} />
             {l('refresh')}
           </button>
+          {view && view.s.capabilities?.management && at === null && !disconnected && (
+            <Link
+              className="duty-link"
+              aria-expanded={params.has('duties')}
+              to={link(section, params.has('duties') ? {} : { duties: 1 })}
+            >
+              <Wallet size={17} />
+              {l('my')}
+            </Link>
+          )}
         </div>
       </div>
       {disconnected && <p role="alert">{at === null && auto ? l('offline') : l('old')}</p>}
@@ -268,8 +359,14 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
           </code>
         </div>
       )}
-      {view && at === null && !disconnected && (
-        <Duties key={epoch} view={view} t={t} refresh={refresh} />
+      {view && !view.s.capabilities?.management && (
+        <p className="readonly-note">{l('readOnlyWorld')}</p>
+      )}
+      {view && view.s.capabilities?.management && at === null && !disconnected && (
+        <>
+          <Shortcuts view={view} section={section} t={t} />
+          <Duties key={epoch} view={view} t={t} refresh={refresh} />
+        </>
       )}
       {section === 5 && (
         <article>
@@ -289,6 +386,7 @@ function Connected({ t, section, locale, pin }: { pin: Pin } & Props) {
           {section === 4 && <LandView view={view} />}
           {(section === 1 || section === 2) && <GovernanceView view={view} roles={section === 1} />}
           {section === 3 && <FinanceView view={view} />}
+          <ContractExplorer key={section} view={view} locale={locale} section={section} />
         </>
       )}
     </section>

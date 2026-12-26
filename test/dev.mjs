@@ -1,12 +1,14 @@
-// Read-only integration against the local SDK build and the current ten-program world.
+// Read-only integration against the local SDK build and the current verified deployment.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 
 const base = 'http://127.0.0.1:4178/#/project'
-const sdk = process.env.MAW_FOUNDATION_SDK_DIR || process.env.COUNCIL_SDK_DIR || '../blockchain/vara/dist'
-const [pin] = JSON.parse(readFileSync(sdk + '/foundation.council.json', 'utf8'))
-const game = JSON.parse(readFileSync(sdk + '/foundation.world.json', 'utf8'))
+import { deployment } from '../deployment.ts'
+const { pin, world, rehearsal } = deployment()
+const game = { ...world, rehearsal }
+const managed = pin.root.charter
+const rpc = game.rehearsal ? 'ws://127.0.0.1:19946' : 'ws://127.0.0.1:9944'
 assert.equal(pin.block, game.first)
 assert.equal(pin.root.origin, game.world)
 assert.equal(pin.root.address, game.registry)
@@ -22,25 +24,41 @@ try {
   })
   let disconnected = false
   await page.routeWebSocket('**', (ws) => {
-    assert.equal(new URL(ws.url()).origin, 'ws://127.0.0.1:9944')
+    assert.equal(new URL(ws.url()).origin, rpc)
     if (disconnected) void ws.close()
     else ws.connectToServer()
   })
   await page.goto(base.split('#')[0])
   const play = page.locator('a.play-game')
-  assert.equal(await play.getAttribute('href'), 'http://127.0.0.1:4177/#/vara')
+  if (game.rehearsal) assert.equal(await play.count(), 0)
+  else assert.equal(await play.getAttribute('href'), 'http://127.0.0.1:4177/#/vara')
   await page.goto(base)
   const title = page.locator('.dashboard h1')
   const world = page.locator('.dashline select')
   const tabs = page.locator('.council-tabs a')
   const stats = page.locator('.indicators strong')
   await stats.first().waitFor()
+  assert.equal(await page.locator('.wallet').isDisabled(), !managed)
+  if (rehearsal) {
+    await page.locator('.program-strip a').filter({ hasText: 'Treasury' }).click()
+    await page.locator('.cx-detail h3').filter({ hasText: 'Vault.Summary' }).waitFor()
+    await page.locator('.cx-detail form button').click()
+    await page.locator('.cx-result').waitFor()
+    await page.locator('.treasury .vault-total').waitFor()
+    await page.locator('.quick-actions a').first().click()
+    await page.locator('.duties').waitFor()
+    assert.equal(new URLSearchParams(page.url().split('?')[1]).get('action'), 'deposit')
+    await page.locator('.wallet').click()
+    await page.locator('.duties').waitFor({ state: 'hidden' })
+    await tabs.first().click()
+    await stats.first().waitFor()
+  }
   const first = await world.inputValue()
   assert.equal(first, game.world)
   assert.equal(await world.locator('option').count(), 1)
   await page.getByText('数据来源', { exact: true }).click()
   const source = page.locator('.dashboard details dl')
-  for (const value of [game.registry, game.world, pin.birth, '27 / 27', 'ws://127.0.0.1:9944'])
+  for (const value of [game.registry, game.world, pin.birth, `${pin.abi} / ${pin.deployment}`, rpc])
     await source.getByText(value, { exact: true }).waitFor()
   await source.getByText('居民合约', { exact: true }).waitFor()
   await page.locator('.progress-link').focus()
@@ -76,7 +94,7 @@ try {
     if (index === 2) {
       await page.waitForURL((u) => !u.hash.includes('payer='))
       await page.locator('[name=payer][value=""]').waitFor()
-      await page.locator('[name=payer]').fill(pin.control.creator)
+      await page.locator('[name=payer]').fill(pin.control?.creator ?? pin.root.project)
       await page.locator('[name=nonce]').fill('1')
       await page.locator('form:has([name=payer]) button').click()
       const orderPanel = page.locator('article:has([name=payer])')
@@ -90,16 +108,19 @@ try {
         await page.waitForURL((u) => u.hash.includes('end='))
       }
     }
-    if (index === 3 || index === 4) {
-      const history = page.locator('.dashboard article').filter({
-        has: page.getByRole('heading', {
-          level: 2,
-          name: index === 3 ? '治理提案' : '交接记录',
-          exact: true,
-        }),
-      }).last()
+    if (managed && (index === 3 || index === 4)) {
+      const history = page
+        .locator('.dashboard article')
+        .filter({
+          has: page.getByRole('heading', {
+            level: 2,
+            name: index === 3 ? '治理提案' : '交接记录',
+            exact: true,
+          }),
+        })
+        .last()
       await history.locator('a.record').first().or(history.getByText('暂无记录')).first().waitFor()
-      if (index === 3 && await history.locator('a.record').count()) {
+      if (index === 3 && (await history.locator('a.record').count())) {
         await history.getByText('核对原文').click()
         assert.match(await history.locator('details code').innerText(), /^0x4d4157/)
       }
@@ -152,8 +173,13 @@ try {
   await stats.first().waitFor()
   assert.deepEqual(errors, [])
   assert.ok(!existsSync('dist/council.browser.mjs'))
+  for (const file of readdirSync('dist/assets').filter((name) => name.endsWith('.js'))) {
+    const source = readFileSync('dist/assets/' + file, 'utf8')
+    for (const secret of ['injectedWeb3', 'ws://127.0.0.1', pin.block, pin.root.origin])
+      assert(!source.includes(secret))
+  }
   console.log(
-    'PASS pinned block, six sections, land, orders, governance, shared DEV v27, five locales, offline and reconnect',
+    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 29, five locales, offline and reconnect',
   )
 } catch (e) {
   console.log(page?.url(), await page?.locator('body').innerText())

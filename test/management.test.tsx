@@ -1,0 +1,128 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { permissions } from '@myaiworld/vara/council'
+import { ManagementFields, ManagementDiff, formIntent } from '../src/ManagementFields'
+import { managementCopy } from '../src/managementCopy'
+import { messages, type Locale } from '../src/i18n'
+import { translator } from '../src/dashboardCopy'
+import type { View } from '../src/WorldViews'
+import type { Preview } from '@myaiworld/vara/council'
+
+function fixture(locale: Locale) {
+  return {
+    l: translator(locale),
+    pin: { abi: 29, root: { charter: { committee: ['a', 'b'] } } },
+    s: {
+      capabilities: { management: true, scheduleRules: true },
+      gear: 8,
+      vault: { finance: 'treasurer', available: '1' },
+      rules: {
+        version: 2,
+        explore: '',
+        buy: '',
+        birth: '1',
+        travel: '2',
+        transfer: '3',
+        window: 4,
+      },
+      governance: {
+        motions: [],
+        changes: [],
+        missing: [],
+        stage: 1,
+        delivery: 0,
+        offices: [
+          { role: 1, holder: 'tech' },
+          { role: 2, holder: 'leader' },
+        ],
+      },
+    },
+  } as unknown as View
+}
+test('vault, governance and stake permissions remain distinct across deployed profiles', () => {
+  const view = fixture('en')
+  const actions = (who: string) => permissions(view, who).actions
+  assert.ok(actions('leader').includes('scheduleRules'))
+  assert.ok(actions('leader').includes('cancelBurn'))
+  assert.ok(!actions('leader').includes('confirmBurn'))
+  assert.ok(actions('treasurer').includes('spend'))
+  assert.ok(!actions('treasurer').includes('scheduleBurn'))
+  assert.ok(actions('tech').includes('transferReview'))
+  delete view.s.vault
+  assert.ok(!actions('treasurer').includes('deposit'))
+  assert.ok(actions('treasurer').includes('lockStake'))
+  assert.ok(actions('treasurer').includes('voteStage'))
+  view.pin.root.charter!.committee = ['0x' + '00'.repeat(32), '0x' + '00'.repeat(32)]
+  assert.ok(!actions('treasurer').includes('voteStage'))
+})
+test('all five locales show each proposed rule and distinguish unavailable prior values from zero', () => {
+  const form = new FormData()
+  form.set('parent', '2')
+  form.set('start', '56')
+  for (const name of ['explore', 'buy', 'birth', 'transfer', 'travel']) {
+    form.set(name, '0.00000000001')
+    form.set(name + 'Burn', '0')
+  }
+  for (const name of ['priority', 'window', 'ttl', 'cooldown', 'proof']) form.set(name, '123')
+  const terms = formIntent('scheduleRules', form)
+  const names = new Set<string>()
+  for (const locale of Object.keys(messages) as Locale[]) {
+    const view = fixture(locale)
+    const m = managementCopy(messages[locale])
+    const preview = {
+      details: { evidence: { rules: view.s.rules } },
+    } as Preview
+    const fields = renderToStaticMarkup(
+      <ManagementFields
+        action="scheduleRules"
+        view={view}
+        busy={false}
+        residentProposal={false}
+        m={m}
+      />,
+    )
+    assert.equal(fields.match(/<input/g)?.length, 18)
+    names.add(m('scheduleRules'))
+    const diff = renderToStaticMarkup(
+      <ManagementDiff terms={terms} preview={preview} view={view} m={m} />,
+    )
+    assert.equal(diff.match(/→ 0.00000000001/g)?.length, 5)
+    assert.equal(diff.match(/— → 0<\/dd>/g)?.length, 5)
+    assert.equal(diff.match(/→ 123/g)?.length, 5)
+  }
+  assert.equal(names.size, 5)
+  form.set('start', '1e3')
+  assert.throws(() => formIntent('scheduleRules', form), /INTEGER/)
+})
+
+test('recovery forms preserve decimal order keys and signed coordinates', () => {
+  const fields = new FormData()
+  fields.set('ledger', '4')
+  fields.set('payer', 'account')
+  fields.set('nonce', '340282366920938463463374607431768211455')
+  fields.set('index', '0')
+  assert.deepEqual(formIntent('retryPayment', fields), {
+    action: 'retryPayment',
+    ledger: 4,
+    payer: 'account',
+    index: 0,
+    nonce: '340282366920938463463374607431768211455',
+  })
+  const point = new FormData()
+  point.set('x', '-128')
+  point.set('z', '0')
+  assert.deepEqual(formIntent('deliverStock', point).point, { x: -128, z: 0 })
+  point.set('x', '3e3')
+  assert.throws(() => formIntent('deliverStock', point), /COORDINATE/)
+})
+
+test('ledger bookmarks preserve the selected role and reject unknown ledgers', () => {
+  for (const id of ['world','4']) {
+    const form = new FormData()
+    form.set('ledger',id)
+    assert.equal(formIntent('closeAction',form).ledger,4)
+    form.set('ledger','unknown')
+    assert.throws(()=>formIntent('closeAction',form),/LEDGER/)
+  }
+})

@@ -1,0 +1,43 @@
+.dashboard .rule-fields,
+.dashboard .management-note {
+  min-width: 0;
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+.dashboard .rule-fields {
+  padding: 14px;
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  background: var(--color-paper-2);
+}
+.dashboard .rule-fields :is(legend, strong) {
+  color: var(--primary);
+  font-weight: 650;
+}
+.dashboard .rule-fields > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 12px;
+  margin-block: 10px 18px;
+}
+.dashboard .rule-fields input {
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  background: var(--color-paper);
+}
+.dashboard .duties :is(code, dd, p) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .dashboard .rule-fields > div {
+    grid-template-columns: 1fr;
+  }
+  .dashboard .duties form > label,
+  .dashboard .duties form > button,
+  .dashboard .duties form :is(input, select) {
+    flex-basis: 100%;
+    width: 100%;
+  }
+}

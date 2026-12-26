@@ -1,50 +1,11 @@
+import { permissions, groupThreshold, motionKind, officeName } from '@myaiworld/vara/council'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Copy } from './i18n'
-import type { Action, Intent, Login, Preview, Receipt } from './councilTypes'
+import type { Action, Login, Preview, Receipt } from '@myaiworld/vara/council'
 import { Facts, type View } from './WorldViews'
-
-export function permissions({ s, pin }: View, address: string) {
-  const g = s.governance,
-    f = s.finance
-  const tech = g?.offices.find((o) => o.role === 1 && o.holder === address)
-  const lead = g?.offices.find((o) => o.role === 2 && o.holder === address)
-  const finance =
-    f?.policy && f.groups.some((x) => x.proxy === 'Any' && x.members.includes(address))
-  const veto =
-    f?.policy && f.groups.some((x) => x.proxy === 'CancelProxy' && x.members.includes(address))
-  const actions: Action[] = []
-  const offices = [tech, lead].filter((o) => !!o)
-  if (g && g.stage === 1 && !g.missing.length) {
-    if (offices.some((o) => !o.pending)) actions.push('appoint', 'resign')
-    if (offices.some((o) => o.pending)) actions.push('cancel')
-    if (g.offices.some((o) => o.pending)) actions.push('finish')
-    if ((tech || lead) && !g.revoked && s.gear >= g.delivery) actions.push('grant')
-    if ((tech || lead) && !g.revoked && g.approved === pin.manifest) actions.push('revoke')
-    if (
-      g.latest &&
-      !g.revoked &&
-      (g.latest > g.motions.length ||
-        g.motions.some((m) => !m.executed && !m.stale && s.gear < m.until))
-    ) {
-      if (tech) actions.push('technical')
-      if (lead) actions.push('approve')
-      if (tech?.epoch === 1 && lead?.epoch === 1) actions.push('joint')
-      actions.push('execute')
-    }
-    if (g.revoked ? !g.stopped : !!g.delivery && s.gear < g.delivery && !g.activated)
-      actions.push('relay')
-  }
-  if (f?.policy) {
-    if (finance || f.announcements.length) {
-      actions.push('pay', 'rotate', 'vetoGroup')
-      if (f.groups.some((group) => group.proxy === 'CancelProxy')) actions.push('removeVeto')
-    }
-    if (finance && f.announcements.length) actions.push('withdraw')
-    if (veto && f.announcements.length) actions.push('reject')
-  }
-  return { tech, lead, finance, veto, offices, actions }
-}
+import { formIntent, ManagementFields, ManagementDiff } from './ManagementFields'
+import { managed, managementCopy, type ManagementCopy } from './managementCopy'
 
 type Props = { view: View; t: Copy; refresh: () => void }
 
@@ -68,17 +29,24 @@ function Workbench({
   login,
   refresh,
   remember,
+  m,
 }: {
+  m: ManagementCopy
   view: View
   login: Login
   refresh: () => void
   remember: (r: Receipt) => void
 }) {
   const { s, l, pin, client, params, link } = view
+  const label = (name: Action) => (managed(name) ? m(name) : l(name))
   const roles = permissions(view, login.address)
   const { tech, lead, finance, veto, actions } = roles
-  const [selected, setSelected] = useState<Action>()
-  const action = selected && actions.includes(selected) ? selected : actions[0]
+  const [selected, setSelected] = useState<Action | undefined>(() =>
+    actions.find((name) => name === params.get('action')),
+  )
+  const requested = params.get('action')
+  const blocked = selected ? !actions.includes(selected) : !!requested
+  const action = blocked ? undefined : (selected ?? actions[0])
   const [preview, setPreview] = useState<Preview>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -93,33 +61,18 @@ function Workbench({
   const native = payment || group || action === 'removeVeto'
   const announcement = action === 'withdraw' || action === 'reject'
   const active = preview && preview.action === action && s.native < preview.validBefore
-  const terms: Intent | undefined = preview && JSON.parse(preview.params)
-  const authority = preview
-    ? (JSON.parse(preview.authorization) as {
-        group?: { members: string[]; delegate: string }
-        evidence?: { to?: string; action?: number }
-        workshop?: string
-        spendable?: string
-      })
-    : {}
+  const terms = preview?.intent
+  const authority = preview?.details ?? {}
+  const groups = 'groups' in pin ? pin.groups : undefined
   const duties = [
     tech && l('technical'),
     lead && 'G1',
     finance && l('control'),
     veto && l('veto'),
+    roles.elected && 'G2',
+    roles.vault && m('vault'),
   ].filter(Boolean)
-  const review =
-    g?.motions.filter(
-      (m) =>
-        !m.stale &&
-        !m.executed &&
-        m.until > s.gear &&
-        ((tech && !m.technical && m.action === 1) ||
-          (lead && !m.approvals.includes(login.address)) ||
-          !!m.ready),
-    ) ?? []
-  const changes =
-    g?.changes.filter((c) => !c.result && (c.from === login.address || c.ready <= s.gear)) ?? []
+  const { review, changes, financialPending } = roles
   async function prepare(form: FormData) {
     if (!action) return
     setBusy(true)
@@ -128,12 +81,9 @@ function Workbench({
     setReceipt(undefined)
     setPreview(undefined)
     try {
-      const intent: Intent = { action }
+      const intent = formIntent(action, form)
       if (handover) intent.role = Number(form.get('role'))
-      if (handover || payment) intent.target = String(form.get('target')).trim()
-      if (change || proposal) intent.id = Number(form.get('id'))
-      if (payment) intent.value = String(form.get('value'))
-      if (group) intent.members = pin.groups?.[Number(form.get('members'))]
+      if (group) intent.members = groups?.[Number(form.get('members'))]
       if (native) intent.execute = form.get('phase') === 'execute'
       if (announcement) intent.hash = String(form.get('hash'))
       setPreview(await client.preview(intent))
@@ -166,17 +116,6 @@ function Workbench({
       setPreview(undefined)
     }
   }
-  const financialPending =
-    finance || veto
-      ? (s.finance?.announcements.length ?? 0) +
-        (s.finance?.approvals.filter(
-          (a) =>
-            !a.signers.includes(login.address) &&
-            s.finance?.groups.some(
-              (g) => g.delegate === a.group && g.members.includes(login.address),
-            ),
-        ).length ?? 0)
-      : 0
   const pending = review.length + changes.length + financialPending
   return (
     <>
@@ -199,6 +138,24 @@ function Workbench({
           {l('history')} #{c.id}
         </Link>
       ))}
+      {g && s.capabilities?.management && (
+        <p className="management-note">
+          {roles.showSolo && m('solo')}{' '}
+          {!roles.vault && s.vault && `${m('spend')} · ${m('requires')} ${m('vault')}. `}
+          {!lead && `${m('scheduleRules')} · ${m('requires')} G1. `}
+          {!tech && `${m('transferReview')} · ${m('requires')} ${l('technical')}.`}
+        </p>
+      )}
+      {blocked && <p role="alert">{l('unavailableAction')}</p>}
+      {blocked && actions.length > 0 && (
+        <div className="commands">
+          {actions.map((name) => (
+            <button type="button" key={name} onClick={() => setSelected(name)}>
+              {label(name)}
+            </button>
+          ))}
+        </div>
+      )}
       {action && (
         <form
           onChange={() => {
@@ -219,11 +176,21 @@ function Workbench({
             >
               {actions.map((value) => (
                 <option key={value} value={value}>
-                  {l(value)}
+                  {label(value)}
                 </option>
               ))}
             </select>
           </label>
+          <ManagementFields
+            key={action + ':' + (action === 'scheduleRules' ? s.rules.version : '')}
+            view={view}
+            action={action}
+            busy={busy}
+            m={m}
+            residentProposal={
+              roles.voterSubmission && ['grant', 'revoke', 'replaceWorkshop'].includes(action)
+            }
+          />
           {handover && (
             <label>
               {l('my')}
@@ -232,7 +199,7 @@ function Workbench({
                   .filter((o) => !o.pending)
                   .map((o) => (
                     <option key={o.role} value={o.role}>
-                      {o.role === 1 ? l('technical') : 'G1'}
+                      {officeName(o.role) === 'technical' ? l('technical') : 'G1'}
                     </option>
                   ))}
               </select>
@@ -268,7 +235,7 @@ function Workbench({
             <label className="wide">
               2/3
               <select disabled={busy} name="members" required>
-                {pin.groups?.map((list, i) => (
+                {groups?.map((list, i) => (
                   <option key={i} value={i}>
                     {list.map((x) => x.slice(0, 10)).join(' / ')}
                   </option>
@@ -303,7 +270,7 @@ function Workbench({
       {preview && terms && (
         <>
           <h3>
-            {l(preview.action)}{' '}
+            {label(preview.action)}{' '}
             {terms.execute !== undefined && ' · ' + l(terms.execute ? 'release' : 'announce')}
           </h3>
           <Facts
@@ -326,12 +293,12 @@ function Workbench({
                   : (terms.members?.join(', ') ??
                     terms.hash ??
                     (terms.role
-                      ? terms.role === 1
+                      ? officeName(terms.role) === 'technical'
                         ? l('technical')
                         : 'G1'
                       : terms.id
                         ? '#' + terms.id
-                        : l(terms.action))),
+                        : label(terms.action))),
               ],
               ['Hash', preview.digest],
               [l('fee'), preview.fee + ' TVARA'],
@@ -347,24 +314,29 @@ function Workbench({
               [l('until'), l('native') + ' ' + preview.validBefore],
             ]}
           />
+          <ManagementDiff terms={terms} preview={preview} view={view} m={m} />
           {authority.group && (
             <Facts
               rows={[
-                [l('threshold'), authority.group.members.length === 3 ? '2/3' : '1/1'],
+                [l('threshold'), groupThreshold(authority.group) ?? '—'],
                 [l(action === 'reject' ? 'veto' : 'control'), authority.group.delegate],
                 [l('spendable'), authority.spendable + ' TVARA'],
               ]}
             />
           )}
-          {(proposal || action === 'grant' || action === 'revoke') && (
-            <p>
-              {l(
-                authority.evidence?.action === 2 || action === 'revoke'
-                  ? 'stopFuture'
-                  : 'grantTerms',
-              )}
-            </p>
+          {motionKind(authority.evidence?.action ?? 0) === 'succession' && (
+            <p>{m('replaceWorkshop')}</p>
           )}
+          {motionKind(authority.evidence?.action ?? 0) !== 'succession' &&
+            (proposal || action === 'grant' || action === 'revoke') && (
+              <p>
+                {l(
+                  motionKind(authority.evidence?.action ?? 0) === 'revoke' || action === 'revoke'
+                    ? 'stopFuture'
+                    : 'grantTerms',
+                )}
+              </p>
+            )}
           <details>
             <summary>{l('original')}</summary>
             <Facts
@@ -409,11 +381,17 @@ function Workbench({
               ['Message ID', receipt.message ?? '—'],
             ]}
           />
+          {receipt.program && <p>{m(receipt.program)}</p>}
           {receipt.id && (
             <Link
-              to={link(['appoint', 'resign', 'finish', 'cancel'].includes(receipt.action) ? 1 : 2, {
-                id: receipt.id,
-              })}
+              to={link(
+                ['appoint', 'resign', 'finish', 'cancel', 'transferReview'].includes(receipt.action)
+                  ? 1
+                  : 2,
+                {
+                  id: receipt.id,
+                },
+              )}
             >
               {l('id')} #{receipt.id}
             </Link>
@@ -534,6 +512,7 @@ export function Duties({ view, t, refresh }: Props) {
             ]}
           />
           <Workbench
+            m={managementCopy(t)}
             remember={remember}
             key={login.address + ':' + params.toString()}
             view={view}

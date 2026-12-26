@@ -1,8 +1,8 @@
+import { emblem } from '@myaiworld/assets/branding'
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, SkipForward } from 'lucide-react'
 import type { Copy } from './i18n'
 
-const emblem = new URL('./logo.svg?inline', import.meta.url).href
 const desktop = new URL('./scene.webp', import.meta.url).href
 const phone = new URL('./portrait.webp', import.meta.url).href
 const tablet = new URL('./tablet.webp', import.meta.url).href

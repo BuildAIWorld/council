@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { guardian, olympus, type Joint, type Part } from '../src/olympus'
+import { guardian, olympus, type Joint, type Part } from '@myaiworld/assets/council'
 
 function joint(): Joint {
   return {

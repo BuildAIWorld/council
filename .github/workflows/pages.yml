@@ -23,7 +23,16 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm ci
+      - uses: actions/checkout@v7
+        with:
+          repository: BuildAIWorld/assets
+          path: .local/artwork
+          persist-credentials: false
+      - working-directory: .local/artwork
+        run: |
+          npm ci --ignore-scripts
+          cp "$(npm run --silent sdk:pack)" ../../myaiworld-assets-1.0.0.tgz
+      - run: npm ci --ignore-scripts
       - run: npm run check
         env:
           VITE_GAME_URL: ${{ vars.VITE_GAME_URL }}

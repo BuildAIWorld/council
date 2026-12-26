@@ -1,8 +1,10 @@
+import { emblem, gameEmblem, wordmark, quill, temple } from '@myaiworld/assets/branding'
 import { useEffect, useState } from 'react'
-import { ChevronsRight, Landmark, MessagesSquare, Unplug, Wallet } from 'lucide-react'
-import { Link, NavLink, Route, Routes, useMatch, useSearchParams } from 'react-router-dom'
-import { liveProject } from './liveProject'
+import { ChevronsRight, Landmark, MessagesSquare, Wallet } from 'lucide-react'
+import { Link, Route, Routes, useMatch, useSearchParams } from 'react-router-dom'
+import { liveProject, rehearsal, canManage } from './liveProject'
 import { ProjectCouncil, ProjectNav, projectSection } from './ProjectCouncil'
+import { Forum } from './Forum'
 import { Button } from './button'
 import { HeroBackground, type Entry } from './HeroBackground'
 import { gameAddress, publicAddress } from './gameAddress'
@@ -10,14 +12,10 @@ import { restrictHomeZoom } from './homeZoom'
 import { Language, useLanguage } from './Language'
 import type { Copy } from './i18n'
 
-const emblem = new URL('./logo.svg?inline', import.meta.url).href
-const gameEmblem = new URL('./game-emblem.svg', import.meta.url).href
-const wordmark = new URL('./wordmark.svg', import.meta.url).href
-
 const brand = 'My AI World Council'
 const halls = [
-  { path: '/forum', key: 'forum', icon: MessagesSquare, art: new URL('./quill.svg', import.meta.url).href },
-  { path: '/project', key: 'project', icon: Landmark, art: new URL('./temple.svg', import.meta.url).href },
+  { path: '/forum', key: 'forum', icon: MessagesSquare, art: quill },
+  { path: '/project', key: 'project', icon: Landmark, art: temple },
 ] as const
 
 function Home({ t, first }: { t: Copy; first: boolean }) {
@@ -27,7 +25,7 @@ function Home({ t, first }: { t: Copy; first: boolean }) {
       ? 'approach'
       : 'ready',
   )
-  const game = gameAddress(
+  const game = rehearsal ? undefined : gameAddress(
     liveProject ? 'http://127.0.0.1:4177/#/vara' : import.meta.env?.VITE_GAME_URL,
     globalThis.location?.hostname,
   )
@@ -58,48 +56,6 @@ function Home({ t, first }: { t: Copy; first: boolean }) {
               </Link>
             </Button>
           ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function Forum({ t }: { t: Copy }) {
-  const hall = halls[0]
-  const { name, sections } = t[hall.key]
-  const [params] = useSearchParams()
-  const selected = sections.find((_, i) => String(i) === params.get('section')) ?? sections[0]
-  return (
-    <section className="wrap detail">
-      <nav aria-label={t.navigation} className="hall-links">
-        {halls.map(({ path, key }) => (
-          <NavLink key={key} to={path}>
-            {t[key].name}
-          </NavLink>
-        ))}
-      </nav>
-      <h1>{name}</h1>
-      <p>{t[hall.key].description}</p>
-      <div className="panel">
-        <nav
-          aria-label={t.sections}
-          className="flex flex-wrap gap-2 border-b border-stone-200 pb-5"
-        >
-          {sections.map(([name], i) => (
-            <Link
-              key={name}
-              to={i ? '?section=' + i : hall.path}
-              aria-current={name === selected[0] ? 'page' : undefined}
-              className="rounded-lg px-4 py-2 text-sm hover:bg-stone-100 aria-[current]:bg-primary aria-[current]:text-white"
-            >
-              {name}
-            </Link>
-          ))}
-        </nav>
-        <div aria-live="polite" className="mx-auto max-w-lg py-16 text-center">
-          <Unplug className="mx-auto mb-4 text-primary" />
-          <h2>{selected[0]}</h2>
-          <p className="mt-4">{selected[1]}</p>
         </div>
       </div>
     </section>
@@ -146,8 +102,8 @@ export function App() {
                 type="button"
                 aria-label={t.wallet}
                 title={t.wallet}
-                disabled={params.has('at')}
-                aria-expanded={!params.has('at') && params.has('duties')}
+                disabled={!canManage || params.has('at')}
+                aria-expanded={canManage && !params.has('at') && params.has('duties')}
                 onClick={() => {
                   const next = new URLSearchParams(params)
                   if (next.has('duties')) next.delete('duties')
@@ -181,7 +137,7 @@ export function App() {
       <main>
         <Routes>
           <Route path="/" element={<Home t={t} first={firstHome} />} />
-          <Route path="/forum" element={<Forum t={t} />} />
+          <Route path="/forum" element={<Forum t={t} locale={language.locale} halls={halls} />} />
           <Route path="/project" element={<ProjectCouncil t={t} locale={language.locale} section={section} />} />
           <Route
             path="*"

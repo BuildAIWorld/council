@@ -1,17 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { permissions } from '../src/Duties'
+import { permissions } from '@myaiworld/vara/council'
 import { translator } from '../src/dashboardCopy'
 import { Progress, Status, type View } from '../src/WorldViews'
-import type { Change } from '../src/councilTypes'
+import type { Change } from '@myaiworld/vara/council'
 
 function fixture() {
   return {
     l: translator('zh-Hans'),
-    pin: { manifest: 'm' },
+    pin: { root: { charter: { committee: ['a', 'b'] } }, manifest: 'm' },
     s: {
+      capabilities: { management: true, scheduleRules: true },
       gear: 12,
+      rules: { next: null },
       count: 10,
       capacity: 100,
       cap: 400,
@@ -20,7 +22,8 @@ function fixture() {
         stage: 1,
         delivery: 0,
         latest: 1,
-        motions: [{ action: 1, stale: false, executed: 0, until: 20 }],
+        motions: [{ approvals: [], action: 1, stale: false, executed: 0, until: 20 }],
+        changes: [],
         missing: [],
         offices: [
           { holder: 'founder', role: 1, epoch: 1 },
@@ -33,6 +36,7 @@ function fixture() {
           { proxy: 'Any', members: ['finance'] },
           { proxy: 'CancelProxy', members: ['veto'] },
         ],
+        approvals: [],
         announcements: [{}],
       },
     },
