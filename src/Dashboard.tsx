@@ -180,7 +180,17 @@ async function connect() {
 const shortcuts: readonly Action[][] = [
   ['grant', 'scheduleRules', 'deposit'],
   ['appoint', 'transferReview', 'finish'],
-  ['scheduleRules', 'grant', 'approve', 'execute', 'lockStake', 'voteStage'],
+  [
+    'scheduleLimits',
+    'proposeLimits',
+    'scheduleRules',
+    'grant',
+    'approve',
+    'execute',
+    'voteMotion',
+    'lockStake',
+    'voteStage',
+  ],
   ['deposit', 'spend', 'scheduleBurn', 'confirmBurn', 'pay', 'retryPayment'],
   ['recoverBirth', 'resumePurchase', 'deliverStock', 'closeAction'],
   [],
@@ -193,9 +203,16 @@ function Shortcuts({
 }: { view: View } & Pick<Props, 'section' | 't'>) {
   const m = managementCopy(t)
   const items = shortcuts[section]!.filter((action) =>
-    action === 'scheduleRules'
-      ? s.capabilities?.scheduleRules
-      : s.vault || !['deposit', 'spend', 'scheduleBurn', 'confirmBurn'].includes(action),
+    action === 'scheduleLimits' || action === 'proposeLimits'
+      ? s.limits &&
+        !s.limits.next &&
+        s.limitNotice &&
+        (action === 'scheduleLimits' ? s.governance?.stage === 1 : (s.governance?.stage ?? 0) >= 2)
+      : action === 'voteMotion'
+        ? s.governance?.stage === 3 && s.governance.latest
+        : action === 'scheduleRules'
+          ? s.capabilities?.scheduleRules
+          : s.vault || !['deposit', 'spend', 'scheduleBurn', 'confirmBurn'].includes(action),
   )
   if (!items.length || !s.governance || s.governance.missing.length) return null
   return (

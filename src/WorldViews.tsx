@@ -11,7 +11,14 @@ import { Check, Copy, Landmark, Moon, Sun, Cloud, Clock3 } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import type { CouncilClient, World, CouncilPin as Pin, Motion, Change } from '@myaiworld/vara/council'
+import type {
+  CouncilClient,
+  World,
+  CouncilPin as Pin,
+  Motion,
+  Change,
+} from '@myaiworld/vara/council'
+import { LimitPanel, MotionLimits } from './Limits'
 import type { Translate } from './dashboardCopy'
 
 export type View = {
@@ -424,7 +431,7 @@ export function Status({ record, view: { s, l } }: { record: Motion | Change; vi
   const left = (state === 'notice' ? record.ready : record.until) - s.gear
   return (
     <span className={'state ' + state}>
-      {l(state)}{' '}
+      {l(state === 'executed' && 'limits' in record && record.limits ? 'dispatch' : state)}{' '}
       {['notice', 'ready', 'pending'].includes(state) && (
         <small>
           {l('remaining')} {left} (≈ {left * 3}s)
@@ -449,7 +456,7 @@ function Approval({ view, m }: { view: View; m: Motion }) {
       <Facts
         rows={[
           [l('changes'), motionName(l, m.action)],
-          [l('originalState'), l(previous)],
+          [l('originalState'), m.limits ? 'v' + m.limits.parent : l(previous)],
           [
             l('requestedState'),
             motionKind(m.action) === 'grant'
@@ -462,8 +469,8 @@ function Approval({ view, m }: { view: View; m: Motion }) {
             l('threshold'),
             motionKind(m.action) !== 'revoke' ? l('technical') + ' + G' + m.stage : 'G' + m.stage,
           ],
-          [l('target'), m.shop],
-          ['Code', m.code],
+          [l('target'), m.limits ? 'World' : m.shop],
+          ...(!m.limits ? [['Code', m.code] as [string, string]] : []),
           ['Manifest', m.manifest],
           ['Digest', m.digest],
           [
@@ -477,9 +484,10 @@ function Approval({ view, m }: { view: View; m: Motion }) {
           [l('votes'), m.votes],
           [l('earliest'), m.ready || '—'],
           [l('until'), m.until],
-          [l('executed'), m.executed || '—'],
+          [l(m.limits ? 'dispatch' : 'executed'), m.executed || '—'],
         ]}
       />
+      {m.limits && <MotionLimits view={view} motion={m} />}
       <details>
         <summary>{l('original')}</summary>
         <code>{m.body}</code>
@@ -587,7 +595,18 @@ export function GovernanceView({ view, roles }: { view: View; roles: boolean }) 
         : (g!.motions.find((m) => m.id === id) ?? client.motion(s.hash, id)),
   })
   if (!('manifest' in pin))
-    return <article>{roles ? <Control view={view} /> : <Rules view={view} />}</article>
+    return (
+      <article>
+        {roles ? (
+          <Control view={view} />
+        ) : (
+          <>
+            <Rules view={view} />
+            <LimitPanel view={view} />
+          </>
+        )}
+      </article>
+    )
   if (!g) return <p role="alert">{l('error')}</p>
   const m = query.data
   const { charter } = pin.root
@@ -595,6 +614,7 @@ export function GovernanceView({ view, roles }: { view: View; roles: boolean }) 
   const recent = roles ? g.changes : g.motions
   return (
     <>
+      {!roles && <LimitPanel view={view} />}
       {!roles && <Voting view={view} />}
       <div className="columns">
         {roles ? (

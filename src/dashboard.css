@@ -432,3 +432,31 @@
   color: var(--color-muted); border-radius: 10px; background: var(--color-paper-3);
 }
 .ballot-stats strong { font-size: var(--text-xl); color: var(--deep) }
+
+.dashboard .limit-panel table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.dashboard .limit-panel :is(th, td) {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--color-rule);
+  overflow-wrap: anywhere;
+}
+.dashboard .limit-panel th:first-child { width: 26%; text-align: left; }
+.dashboard .limit-panel tbody tr:nth-child(2) {
+  color: var(--primary);
+  background: var(--color-paper-2);
+  font-weight: 650;
+}
+.dashboard .limit-info { margin-block: 10px; overflow-wrap: anywhere; }
+.dashboard .limit-info summary { cursor: pointer; }
+.dashboard .limit-panel form label { min-width: 0; max-width: 100%; }
+.dashboard .limit-panel input { width: 8em; max-width: 100%; }
+@media (max-width: 540px) {
+  .dashboard .limit-panel table { font-size: 12px; }
+  .dashboard .limit-panel :is(th, td) { padding: 8px 2px; }
+}

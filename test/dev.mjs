@@ -25,6 +25,8 @@ try {
   page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 800 } })
   page.setDefaultTimeout(10000)
   const errors = []
+  assert.equal(pin.abi, 30)
+  assert.ok(managed)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('request', (r) => {
     if (!r.url().startsWith('http://127.0.0.1:4178/')) errors.push(r.url())
@@ -85,6 +87,19 @@ try {
   for (const [index, name] of names.entries()) {
     await tabs.nth(index).click()
     await page.getByRole('heading', { level: 1, name, exact: true }).waitFor()
+    if (index === 3) {
+      const panel = page.locator('.limit-panel')
+      await panel.getByText('探索与购地限额', { exact: true }).first().waitFor()
+      assert.deepEqual(await panel.locator('tbody tr').first().locator('td').allTextContents(), [
+        '20',
+        '64',
+        '8',
+        '8',
+      ])
+      await panel.locator('[name=limitVersion]').fill('1')
+      await panel.locator('button').click()
+      await panel.locator('[role=status] summary').filter({ hasText: 'v1' }).waitFor()
+    }
     if (index === 1) {
       await page.locator('.parcel-map').waitFor()
       await page.locator('.origins button').nth(2).click()
@@ -147,6 +162,7 @@ try {
       )
       await page.locator('.finality code').waitFor()
       if (i === 1) await page.locator('.parcel-map').waitFor()
+      if (i === 3) await page.locator('.limit-panel tbody tr').first().waitFor()
       assert.ok(
         await page.evaluate(
           () =>
@@ -188,7 +204,7 @@ try {
       assert(!source.includes(secret))
   }
   console.log(
-    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 29, five locales, offline and reconnect',
+    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 30, five locales, offline and reconnect',
   )
 } catch (e) {
   console.log(page?.url(), await page?.locator('body').innerText())

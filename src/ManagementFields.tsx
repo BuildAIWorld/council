@@ -1,6 +1,7 @@
 import { ledgerRole, ledgerOptions } from '@myaiworld/vara/council'
 import type { Action, Five, Intent, Preview, World } from '@myaiworld/vara/council'
 import type { ManagementCopy } from './managementCopy'
+import { fields, previewLimits } from './Limits'
 import { Facts, type View } from './WorldViews'
 
 if (import.meta.env?.MODE) void import('./management.css')
@@ -57,6 +58,17 @@ export function formIntent(action: Action, form: FormData): Intent {
     intent.version = text('version')
   }
   if (action === 'scheduleBurn') intent.delay = integer('delay')
+  if (action === 'scheduleLimits' || action === 'proposeLimits') {
+    const values = {
+      survey: integer('survey'),
+      entries: integer('entries'),
+      players: integer('players'),
+      buy: integer('buy'),
+    }
+    if (values.survey > values.entries || Object.values(values).some((v) => !v))
+      throw Error('WORLD_LIMITS')
+    intent.limits = { parent: integer('parent'), start: integer('start'), values }
+  }
   if (action === 'scheduleRules')
     intent.rules = {
       parent: integer('parent'),
@@ -83,6 +95,11 @@ export function ManagementFields({
   residentProposal,
 }: Props) {
   const old = baseline(s.rules)
+  const earliest =
+    s.gear +
+    (s.limitNotice ?? 0) +
+    (action === 'proposeLimits' ? (s.governance?.voting?.notice ?? 0) : 0) +
+    1
   const resident = residentProposal || ['enrollVoter', 'voteStage', 'voteMotion'].includes(action)
   const number = (name: string, label: string, value?: number | string, decimal = false) => (
     <label key={name}>
@@ -170,6 +187,48 @@ export function ManagementFields({
         </>
       )}
       {action === 'voteMotion' && number('id', l('id'), s.governance?.latest)}
+      {(action === 'scheduleLimits' || action === 'proposeLimits') && s.limits && (
+        <fieldset className="rule-fields">
+          <legend>{m(action)}</legend>
+          <div>
+            <label>
+              {m('parent')}
+              <input name="parent" readOnly value={s.limits.current.version} />
+            </label>
+            <label>
+              {m('start')} · Gear
+              <input
+                type="number"
+                name="start"
+                min={earliest}
+                max={4294967295}
+                defaultValue={earliest + 120}
+                required
+                disabled={busy}
+              />
+            </label>
+          </div>
+          <div>
+            {fields.map(([name, key]) => (
+              <label key={name}>
+                {l(key)} · 1–{s.limits!.hard[name]}
+                <input
+                  type="number"
+                  required
+                  disabled={busy}
+                  name={name}
+                  min={1}
+                  max={s.limits!.hard[name]}
+                  defaultValue={s.limits!.current.values[name]}
+                />
+              </label>
+            ))}
+          </div>
+          <p>
+            {l('earliest')} · Gear {earliest} · {l('limitNote')}
+          </p>
+        </fieldset>
+      )}
       {action === 'scheduleRules' && (
         <fieldset className="rule-fields">
           <legend>{m('scheduleRules')}</legend>
@@ -198,7 +257,7 @@ export function ManagementDiff({
   terms,
   preview,
   m,
-  view: { l },
+  view: { l, s },
 }: {
   terms: Intent
   preview: Preview
@@ -237,6 +296,15 @@ export function ManagementDiff({
     )
   if (evidence.order)
     changes.push(['TVARA', evidence.burnValue ?? '—'], [l('earliest'), 'Gear ' + evidence.order[2]])
+  const schedule = terms.limits ?? previewLimits(preview)
+  if (schedule && s.limits) {
+    changes.push(
+      [m('parent'), 'v' + schedule.parent + ' → v' + (schedule.parent + 1)],
+      [m('start'), 'Gear ' + schedule.start],
+    )
+    for (const [name, key] of fields)
+      changes.push([l(key), s.limits.current.values[name] + ' → ' + schedule.values[name]])
+  }
   if (terms.rules && evidence.rules) {
     const rules = terms.rules
     const old = baseline(evidence.rules)

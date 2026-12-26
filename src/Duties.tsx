@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import type { Copy } from './i18n'
 import type { Action, Login, Preview, Receipt } from '@myaiworld/vara/council'
 import { Facts, type View } from './WorldViews'
+import { previewLimits } from './Limits'
 import { formIntent, ManagementFields, ManagementDiff } from './ManagementFields'
 import { managed, managementCopy, type ManagementCopy } from './managementCopy'
 
@@ -60,7 +61,15 @@ function Workbench({
   const group = action === 'rotate' || action === 'vetoGroup'
   const native = payment || group || action === 'removeVeto'
   const announcement = action === 'withdraw' || action === 'reject'
-  const active = preview && preview.action === action && s.native < preview.validBefore
+  const schedule = previewLimits(preview)
+  const active =
+    preview &&
+    preview.action === action &&
+    s.native < preview.validBefore &&
+    (!schedule ||
+      (schedule.parent === s.limits?.current.version &&
+        !s.limits.next &&
+        schedule.start > s.gear + (s.limitNotice ?? 0)))
   const terms = preview?.intent
   const authority = preview?.details ?? {}
   const groups = 'groups' in pin ? pin.groups : undefined
@@ -182,13 +191,22 @@ function Workbench({
             </select>
           </label>
           <ManagementFields
-            key={action + ':' + (action === 'scheduleRules' ? s.rules.version : '')}
+            key={
+              action +
+              ':' +
+              (action === 'scheduleRules'
+                ? s.rules.version
+                : action === 'scheduleLimits' || action === 'proposeLimits'
+                  ? s.limits?.current.version
+                  : '')
+            }
             view={view}
             action={action}
             busy={busy}
             m={m}
             residentProposal={
-              roles.voterSubmission && ['grant', 'revoke', 'replaceWorkshop'].includes(action)
+              roles.voterSubmission &&
+              ['grant', 'revoke', 'replaceWorkshop', 'proposeLimits'].includes(action)
             }
           />
           {handover && (
@@ -282,7 +300,8 @@ function Workbench({
                 l('target'),
                 terms.target ??
                   authority.evidence?.to ??
-                  (proposal || action === 'grant' || action === 'revoke' || action === 'relay'
+                  (!schedule &&
+                  (proposal || action === 'grant' || action === 'revoke' || action === 'relay')
                     ? authority.workshop
                     : preview.target),
               ],
@@ -327,7 +346,9 @@ function Workbench({
           {motionKind(authority.evidence?.action ?? 0) === 'succession' && (
             <p>{m('replaceWorkshop')}</p>
           )}
-          {motionKind(authority.evidence?.action ?? 0) !== 'succession' &&
+          {schedule && <p>{l('limitNote')}</p>}
+          {!schedule &&
+            motionKind(authority.evidence?.action ?? 0) !== 'succession' &&
             (proposal || action === 'grant' || action === 'revoke') && (
               <p>
                 {l(

@@ -4,6 +4,20 @@ import type { ManagementAction } from '@myaiworld/vara/council'
 const column = { 'zh-Hans': 0, 'zh-Hant': 1, en: 2, ja: 3, ko: 4 } as const
 type Row = [string, string, string, string, string]
 const actions = {
+  scheduleLimits: [
+    '排期限额调整',
+    '排期限額調整',
+    'Schedule limits',
+    '上限変更を予約',
+    '한도 변경 예약',
+  ],
+  proposeLimits: [
+    '提议调整限额',
+    '提議調整限額',
+    'Propose limits',
+    '上限変更を提案',
+    '한도 변경 제안',
+  ],
   retryPayment: [
     '重试未发付款',
     '重試未發付款',

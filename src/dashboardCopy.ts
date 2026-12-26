@@ -2,6 +2,34 @@ import type { Locale } from './i18n'
 
 const column = { 'zh-Hans': 0, 'zh-Hant': 1, en: 2, ja: 3, ko: 4 } as const
 const labels = {
+  limits: [
+    '探索与购地限额',
+    '探索與購地限額',
+    'Exploration and purchase limits',
+    '探索と購入の上限',
+    '탐험 및 구매 한도',
+  ],
+  perResident: ['个人探索', '個人探索', 'Per resident', '1人の探索', '개인 탐험'],
+  perRound: ['整轮格次', '整輪格次', 'Round entries', '延べ申請数', '라운드 신청 수'],
+  participants: ['参与人数', '參與人數', 'Residents', '参加人数', '참여 인원'],
+  perOrder: ['每单购地', '每單購地', 'Per purchase', '1回の購入', '건당 구매'],
+  ceiling: ['合约上限', '合約上限', 'Contract maximum', '契約上限', '계약 상한'],
+  openedLimits: ['开轮锁定', '開輪鎖定', 'Round limits', '開始時の上限', '시작 시 한도'],
+  waitingLimits: ['待生效', '待生效', 'Scheduled', '発効待ち', '적용 예정'],
+  dispatch: ['治理已派发', '治理已派發', 'Dispatched', '送信済み', '전송됨'],
+  priorLimits: ['历史版本', '歷史版本', 'Version history', '過去の版', '버전 기록'],
+  usedLimits: ['本轮已用', '本輪已用', 'Used this round', '今期の使用数', '이번 라운드 사용량'],
+  freeEntries: ['剩余格次', '剩餘格次', 'Entries left', '残り枠', '잔여 신청 수'],
+  activateAt: ['生效高度', '生效高度', 'Effective block', '発効ブロック', '적용 블록'],
+  scheduledAt: ['公示高度', '公示高度', 'Notice block', '公示ブロック', '공지 블록'],
+  decisionId: ['决策依据', '決策依據', 'Decision ID', '決議 ID', '결정 ID'],
+  limitNote: [
+    '探索沿用开轮额度，购地按受理时的上限逐单处理。',
+    '探索沿用開輪額度，購地按受理時的上限逐單處理。',
+    'Exploration retains the opening limits. Purchases use the limits at acceptance.',
+    '探索は開始時、購入は注文受付時の上限が適用されます。',
+    '탐험은 시작 시점, 구매는 주문 접수 시점의 한도를 적용합니다.',
+  ],
   plannedSpeech: [
     '规则中的冷却 / 证明有效期',
     '規則中的冷卻 / 證明有效期',

@@ -36,7 +36,7 @@ The two hall links use flat illustrated cards. Hover or focus a card to lift it.
 
 ## Local Vara DEV
 
-The local build reads the same seven-program deployment as Web on the single DEV node at 9944. Omit `VARA_NETWORK` for `dev`. Empty and unsupported networks, world overrides and retired profiles fail the build. The current world has no charter. Wallet login, action preview and submission are disabled. The public site works offline.
+The local build reads the same eleven-program deployment as Web on the single DEV node at 9944. Omit `VARA_NETWORK` for `dev`. Empty and unsupported networks, world overrides and retired profiles fail the build. The verified charter and current role determine wallet actions. In Proposals and Rules, [world limits](src/Limits.tsx) compare the contract maximum, active, open-round and scheduled values. Inspect history by version. [Management fields](src/ManagementFields.tsx) submit typed schedules for G1 and proposals for G2/G3 through the installed SDK. Check dispatch and the corresponding World decision separately. The public site works offline.
 
 ```sh
 npm run build:council
