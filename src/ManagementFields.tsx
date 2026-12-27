@@ -64,6 +64,7 @@ export function formIntent(action: Action, form: FormData): Intent {
       entries: integer('entries'),
       players: integer('players'),
       buy: integer('buy'),
+      steps: integer('steps'),
     }
     if (values.survey > values.entries || Object.values(values).some((v) => !v))
       throw Error('WORLD_LIMITS')

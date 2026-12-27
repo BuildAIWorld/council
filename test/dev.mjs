@@ -10,10 +10,10 @@ const selection = { environment: process.env.VARA_NETWORK ?? 'dev' }
 const game = councilTarget(selection)
 const client = await createCouncilClient(selection)
 const pin = client.deployment
-const managed = await client
+const snapshot = await client
   .snapshot()
-  .then((s) => !!s.capabilities?.management)
   .finally(() => client.close())
+const managed = !!snapshot.capabilities?.management
 const rpc = game.rpc
 assert.equal(new URL(rpc).port, '9944')
 assert.equal(pin.block, game.first)
@@ -25,7 +25,7 @@ try {
   page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 800 } })
   page.setDefaultTimeout(10000)
   const errors = []
-  assert.equal(pin.abi, 30)
+  assert.equal(pin.abi, 31)
   assert.ok(managed)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('request', (r) => {
@@ -94,8 +94,11 @@ try {
         '20',
         '64',
         '8',
-        '8',
+        '1024',
+        '4096',
       ])
+      assert.deepEqual(await panel.locator('tbody tr').nth(1).locator('td').allTextContents(),
+        Object.values(snapshot.limits.current.values).map(String))
       await panel.locator('[name=limitVersion]').fill('1')
       await panel.locator('button').click()
       await panel.locator('[role=status] summary').filter({ hasText: 'v1' }).waitFor()
@@ -204,7 +207,7 @@ try {
       assert(!source.includes(secret))
   }
   console.log(
-    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 30, five locales, offline and reconnect',
+    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 31, five locales, offline and reconnect',
   )
 } catch (e) {
   console.log(page?.url(), await page?.locator('body').innerText())

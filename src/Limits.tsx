@@ -11,6 +11,7 @@ export const fields = [
   ['entries', 'perRound'],
   ['players', 'participants'],
   ['buy', 'perOrder'],
+  ['steps', 'perTrip'],
 ] as const
 
 function VersionInfo({ l, row }: { l: Translate; row: Version }) {

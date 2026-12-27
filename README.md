@@ -43,6 +43,8 @@ npm run build:council
 npm run preview:council
 ```
 
+The Vara 4.0.0 DEV build shares the game world. [Limits](src/Limits.tsx) reads per-resident exploration, entries, participants, purchase size and travel steps from the same finalized snapshot. [Management](src/ManagementFields.tsx) uses its bounds for both direct and ballot actions. The founder holds initial G1 and technical authority and is the sole delayed treasury delegate. The project receiving address has no signing key. Vacant committee seats grant no voting rights.
+
 Open [Project Council](http://127.0.0.1:4178/#/project). Only serve `dist-council/` locally. The ordinary build and public site stay independent. The client uses the exact registry SDK and its exported declarations. The local Vite mode selects the SDK export condition via `@myaiworld/vara/networks`. The dashboard uses `@myaiworld/vara/council`. Update the exact dependency and lockfile after npm verification and rebuild. No keys, private accounts or transaction codecs belong here.
 
 - `src/Dashboard.tsx` uses React Query to refresh every 12 seconds. The `world` parameter must match the configured world. Pin a read-only finalized block with `at`. Live reads retry after a stalled handshake or snapshot exceeds the refresh interval. Older state can be pruned. Reloading resets wallet access.

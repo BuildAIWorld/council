@@ -10,14 +10,14 @@ import { translator } from '../src/dashboardCopy'
 import { managementCopy } from '../src/managementCopy'
 import type { View } from '../src/WorldViews'
 
-const hard = { survey: 20, entries: 64, players: 8, buy: 8 }
+const hard = { survey: 20, entries: 64, players: 8, buy: 1024, steps: 4096 }
 const current = { values: hard, version: 3, decision: '0x1234', scheduled: 2, start: 16 }
-const change = { parent: 3, start: 100, values: { survey: 12, entries: 32, players: 6, buy: 4 } }
+const change = { parent: 3, start: 100, values: { survey: 12, entries: 32, players: 6, buy: 4, steps: 257 } }
 function viewFor(locale: Locale) {
   return {
     l: translator(locale),
     client: {},
-    pin: { abi: 30, root: { charter: { committee: ['a', 'b'] } } },
+    pin: { abi: 31, root: { charter: { committee: ['a', 'b'] } } },
     s: {
       gear: 50,
       limitNotice: 12,
@@ -95,6 +95,7 @@ test('typed inputs, ballot evidence and limit comparisons in all languages', () 
     assert.ok(
       panel.includes('60/64') &&
         panel.includes(view.l('ceiling')) &&
+        panel.includes(view.l('perTrip')) &&
         panel.includes(view.l('freeEntries') + ' 4'),
     )
     names.add(view.l('limits'))
@@ -109,6 +110,7 @@ test('typed inputs, ballot evidence and limit comparisons in all languages', () 
         />,
       )
       assert.equal(fields.includes('name="token"'), action === 'proposeLimits')
+      assert.ok(fields.includes('max="4096"') && fields.includes('max="1024"'))
       assert.ok(fields.includes('max="64"') && fields.includes('name="parent"'))
     }
     for (const evidence of [{ limits: change }, { motion: { limits: change } }]) {
@@ -117,7 +119,7 @@ test('typed inputs, ballot evidence and limit comparisons in all languages', () 
       const diff = renderToStaticMarkup(
         <ManagementDiff terms={{ action: 'approve', id: 1 }} preview={preview} view={view} m={m} />,
       )
-      for (const text of ['20 → 12', '64 → 32', '8 → 6', '8 → 4', 'Gear 100'])
+      for (const text of ['20 → 12', '64 → 32', '8 → 6', '1024 → 4', '4096 → 257', 'Gear 100'])
         assert.ok(diff.includes(text))
     }
   }
