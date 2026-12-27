@@ -10,6 +10,7 @@ import type { Copy,Locale } from '@/shared/i18n'
 import { GuideHeading,GuideSearch,PreviewTitle } from '@/shared/PreviewGuide'
 import { topics } from '@/shared/projectTopics'
 import { liveProject } from '@/project/session/liveProject'
+import { ProjectLoading } from './ui/ProjectLoading'
 
 const Dashboard = import.meta.env?.MODE === 'council' ? lazy(() => import('./Dashboard')) : null
 // Section numbers are public bookmarks, independent of the navbar order.
@@ -75,7 +76,7 @@ export function ProjectCouncil({
     window.scrollTo(0, 0)
   }, [section])
   if (liveProject && Dashboard) return (
-    <Suspense fallback={<p className="wrap">{t.loading}</p>}>
+    <Suspense fallback={<ProjectLoading label={t.loading} />}>
       <Dashboard chainSlot={chainSlot} walletSlot={walletSlot} onManagement={onManagement} t={t} locale={locale} section={section} />
     </Suspense>
   )

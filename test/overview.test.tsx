@@ -4,6 +4,8 @@ import type { World } from '@myaiworld/vara/council'
 import { agenda, barWidths, rankedOrigins, revealedShare } from '../src/project/overview/data'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
+import { Programs, programMetadata } from '../src/project/overview/Programs'
+import { programGuide } from '../src/project/overview/programCopy'
 import { Round } from '../src/project/overview/Overview'
 import { Origins } from '../src/project/overview/Origins'
 import { translator } from '../src/project/dashboardCopy'
@@ -97,4 +99,59 @@ test('The open round keeps its own capacity and an empty origin list requires no
   assert.match(html, /2 \/ 4/)
   assert.match(html, /10 \/ 24/)
   assert.match(html, /暂无记录/)
+})
+
+test('Program cards count distinct SDK methods and reject ambiguous addresses', () => {
+  const address = '0x' + '12'.repeat(32)
+  const row = { role: 4, address, kind: 'read', id: 'readA' } as const
+  const catalog = [
+    row, row,
+    { ...row, id: 'writeB', kind: 'write' },
+    { ...row, id: 'callbackC', kind: 'callback' },
+    { ...row, id: 'gameD', kind: 'game' },
+    { ...row, id: 'constructorE', kind: 'constructor' },
+    { ...row, id: 'deployF', kind: 'deployment' },
+    { ...row, id: 'elsewhere', role: 0, address: '0x' + '34'.repeat(32) },
+  ] as const
+  assert.deepEqual(programMetadata(4, catalog), { address, reads: 1, writes: 1 })
+  assert.deepEqual(programMetadata(4, [row]), { address, reads: 1, writes: 0 })
+  assert.equal(programMetadata(7, catalog), undefined)
+  assert.equal(programMetadata(4), undefined)
+  for (const conflict of [null, '', '0xbad', '0x' + '00'.repeat(32), '0x' + '34'.repeat(32)]) {
+    assert.equal(programMetadata(4, [row, { ...row, address: conflict }])?.address, undefined)
+    assert.equal(programMetadata(4, [{ ...row, address: conflict }, row])?.address, undefined)
+  }
+})
+
+test('Card ABI follows the verified deployment and never falls back to a release number', () => {
+  const code = '0x' + 'ad'.repeat(32)
+  const render = (abi?: number) => {
+    const view = {
+      pin: { codes: [code], abi, deployment: 123 },
+      client: {},
+      locale: 'en',
+      l: translator('en'),
+    } as unknown as View
+    return renderToStaticMarkup(<MemoryRouter><Programs view={view} /></MemoryRouter>)
+  }
+  for (const abi of [6, 87]) {
+    const html = render(abi)
+    assert.ok(html.includes('ABI ' + abi))
+    assert.equal(html.match(/class="program-card"/g)?.length, 1)
+    assert.ok(html.includes('Program ID</span><strong>Unverified'))
+    assert.equal(html.split(code).length, 2) // Code ID only.
+    assert.equal(html.match(/<b>—<\/b>/g)?.length, 2)
+    assert.doesNotMatch(html, /href=|ABI 123/)
+  }
+  assert.match(render(), /ABI Unverified/)
+  assert.match(render(0), /ABI Unverified/)
+})
+
+test('Unknown modules keep their SDK names and five-language descriptions have a fallback', () => {
+  for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'] as const) {
+    const fallback = programGuide('new-role', 'New role', locale)
+    assert.equal(fallback.name, 'New role')
+    assert.ok(fallback.description)
+    assert.notEqual(programGuide('message', 'Message', locale).description, fallback.description)
+  }
 })

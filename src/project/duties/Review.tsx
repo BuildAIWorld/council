@@ -58,8 +58,13 @@ export function Review({
                 : preview.target === pin.root.project ? account(preview.target) : preview.target,
           ],
           [
-            terms.rules ? l('newId') : l('changes'),
-            terms.value
+            terms.rules ? l('scheduleDetails') : l('changes'),
+            terms.rules ? (
+              <details>
+                <summary>{l('newId')}</summary>
+                <code>{terms.hash}</code>
+              </details>
+            ) : terms.value
               ? terms.value + ' TVARA'
               : (terms.members?.map(account) ??
                 terms.hash ??

@@ -1,8 +1,28 @@
 // Read-only integration against the installed SDK and its current verified deployment.
-import { address, councilTarget, createCouncilClient } from '@myaiworld/vara/council'
+import { address, councilTarget, createCouncilClient, programs } from '@myaiworld/vara/council'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
+
+async function checkLoading(page) {
+  const status = page.locator('.project-loading[role=status]')
+  await status.waitFor()
+  assert.equal(await status.innerText(), '正在载入世界')
+  for (const [width, height] of [[1280, 800], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height })
+    const box = await status.boundingBox()
+    assert.ok(Math.abs(box.x + box.width / 2 - width / 2) < 1)
+    assert.ok(Math.abs(box.y + box.height / 2 - height / 2) < 1)
+  }
+  const animation = () => status.locator('.loading-globe').evaluate(
+    (el) => getComputedStyle(el, '::before').animationName,
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await animation(), 'none')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.equal(await animation(), 'globe-orbit')
+  await page.setViewportSize({ width: 1280, height: 800 })
+}
 
 async function aligned(page) {
   const offsets = await page.locator('.query-row').evaluateAll((forms) =>
@@ -28,7 +48,19 @@ const selection = { environment: process.env.VARA_NETWORK ?? 'dev' }
 const game = councilTarget(selection)
 const client = await createCouncilClient(selection)
 const pin = client.deployment
-const snapshot = await client.snapshot().finally(() => client.close())
+const { snapshot, descriptor } = await (async () => {
+  try {
+    const snapshot = await client.snapshot()
+    const directory = client.catalog.find((row) => row.method === 'Directory.Descriptor')
+    return { snapshot, descriptor: await client.inspect(snapshot.hash, directory.id, {}) }
+  } finally {
+    client.close()
+  }
+})()
+const [spec, , peers] = descriptor
+const deployed = programs(pin)
+assert.deepEqual(spec[2], pin.codes)
+assert.equal(peers.length, deployed.length)
 const managed = !!snapshot.capabilities?.management
 const rpc = game.rpc
 assert.equal(new URL(rpc).port, '9944')
@@ -40,6 +72,11 @@ let page
 try {
   page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 800 } })
   page.setDefaultTimeout(10000)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (value) => { window.copiedProgramId = value } },
+    })
+  })
   const errors = []
   assert.equal(pin.abi, 31)
   assert.ok(managed)
@@ -52,39 +89,85 @@ try {
     if (!r.url().startsWith('http://127.0.0.1:4178/')) errors.push(r.url())
   })
   let disconnected = false
-  await page.routeWebSocket('**', (ws) => {
+  const firstRead = Promise.withResolvers()
+  await page.routeWebSocket('**', async (ws) => {
     assert.equal(new URL(ws.url()).origin, rpc)
+    await firstRead.promise
     if (disconnected) void ws.close()
     else ws.connectToServer()
   })
   await page.goto(base.split('#')[0])
   const play = page.locator('a.play-game')
   assert.equal(await play.getAttribute('href'), 'http://127.0.0.1:4177/#/vara')
+  const dashboard = Promise.withResolvers()
+  await page.route('**/Dashboard-*.js', async (route) => {
+    await dashboard.promise
+    await route.continue()
+  }, { times: 1 })
   await page.goto(base)
+  await checkLoading(page)
+  dashboard.resolve()
+  await page.locator('.dashboard .project-loading').waitFor()
+  await checkLoading(page)
+  await page.locator('.council-tabs a').last().click()
+  await page.locator('.project-loading ~ article').waitFor()
+  await checkLoading(page)
+  await page.locator('.council-tabs a').first().click()
+  const messages = new Set()
+  for (const locale of ['en', 'zh-Hant', 'ko', 'ja', 'zh-Hans']) {
+    await page.locator('.language select').selectOption(locale)
+    messages.add(await page.locator('.project-loading').innerText())
+  }
+  assert.equal(messages.size, 5)
+  firstRead.resolve()
   const title = page.locator('.dashboard h1')
   const world = page.locator('.council-bar .chain-trigger')
   const menu = page.locator('.chain-menu')
   const tabs = page.locator('.council-tabs a')
   const stats = page.locator('.indicators strong')
   await stats.first().waitFor()
+  assert.equal(await page.locator('.project-loading').count(), 0)
   assert.equal(await page.locator('.wallet').isDisabled(), !managed)
   if (managed) {
-    await page.locator('.program-strip a').filter({ hasText: 'Treasury' }).click()
+    const cards = page.locator('.program-card')
+    await cards.last().waitFor()
+    assert.equal(await cards.count(), deployed.length)
+    assert.equal(await page.locator('#programs-title span').innerText(), String(deployed.length))
+    for (const { id, role, code, label } of deployed) {
+      const card = cards.nth(role)
+      assert.equal(await card.getAttribute('data-program'), id)
+      assert.ok((await card.locator('.program-title').innerText()).includes(label))
+      assert.equal(await card.locator('.program-abi').innerText(), 'ABI ' + pin.abi)
+      const ids = await card.locator('.id-value').evaluateAll((buttons) => buttons.map((b) => b.title))
+      assert.deepEqual(ids, [peers[role], code])
+      const counts = await card.locator('.program-stats b').allInnerTexts()
+      assert.deepEqual(counts, ['read', 'write'].map((kind) => String(new Set(
+        client.catalog.filter((m) => m.role === role && m.kind === kind).map((m) => m.id),
+      ).size)))
+    }
+    const message = deployed.find((p) => p.id === 'message')
+    const card = cards.nth(message.role)
+    await card.locator('summary').focus()
+    await page.keyboard.press('Enter')
+    for (const [i, expected] of [peers[message.role], message.code].entries()) {
+      const row = card.locator('.program-id').nth(i)
+      await row.locator('.id-value').click()
+      assert.equal(await row.locator('.id-value').innerText(), expected)
+      await row.locator('button').last().click()
+      assert.equal(await page.evaluate(() => window.copiedProgramId), expected)
+    }
+    await page.locator('[data-program="treasury"] a').click()
     await page.locator('.cx-detail h3').filter({ hasText: 'Vault.Summary' }).waitFor()
     await page.locator('.cx-detail form button').click()
     await page.locator('.cx-result').waitFor()
     await page.locator('.treasury .vault-total').waitFor()
-    await page.locator('.task-actions a[href*="action=deposit"]').click()
-    await page.locator('.duties').waitFor()
-    assert.equal(new URLSearchParams(page.url().split('?')[1]).get('action'), 'deposit')
+    assert.equal(await page.locator('.task-actions a, .cx-detail a[href*="duties="]').count(), 0)
     const beforeWallet = page.url()
     await page.locator('.wallet').click()
     await page.locator('.wallet-menu').getByText('未检测到兼容钱包。仍可公开浏览。').waitFor()
     await page.keyboard.press('Escape')
     await page.locator('.wallet:focus').waitFor()
     assert.equal(page.url(), beforeWallet)
-    await page.locator('.duty-head a').click()
-    await page.locator('.duties').waitFor({ state: 'hidden' })
     await tabs.first().click()
     await stats.first().waitFor()
   }
@@ -102,6 +185,10 @@ try {
   assert.ok((await station.innerText()).includes(point.x + ', ' + point.z))
   await world.click()
   await menu.getByRole('checkbox').uncheck()
+  await menu.locator('.chain-actions button').click()
+  assert.ok(await stats.first().isVisible())
+  assert.equal(await page.locator('.project-loading').count(), 0)
+  await menu.locator('.chain-actions button:enabled').waitFor()
   await menu.getByText('数据来源', { exact: true }).click()
   const source = menu.locator('details dl')
   for (const value of [game.registry, game.world, pin.birth, `${pin.abi} / ${pin.deployment}`, rpc])
@@ -134,9 +221,14 @@ try {
   await page.keyboard.press('Escape')
   assert.equal(new URLSearchParams(page.url().split('?')[1]).get('at'), initialHash)
   assert.ok(await page.locator('.wallet').isDisabled())
+  const pinnedLink = await page.locator('[data-program="message"] a').getAttribute('href')
+  const pinned = new URLSearchParams(pinnedLink.split('?')[1])
+  assert.equal(pinned.get('at'), initialHash)
+  assert.equal(pinned.get('world'), first)
+  assert.equal(pinned.get('program'), 'message')
   await tabs.nth(3).click()
   await page.locator('.subnav a[href*="tab=rules"]').click()
-  await page.locator('.families').waitFor()
+  await page.locator('.group-picks').waitFor()
   assert.equal(await page.locator('.launch-rule,.edit-link').count(), 0)
   assert.equal(await page.locator('.task-actions a').count(), 0)
   await tabs.nth(5).click()
@@ -167,44 +259,38 @@ try {
         assert.equal(await page.locator('.limit-summary dd').count(), 5)
       }
       await nav.locator('a[href*="tab=rules"]').click()
-      const families = page.locator('.family')
-      await families.first().waitFor()
-      assert.equal(await families.count(), 2)
-      await page.getByRole('button', { name: '费用与分配' }).click()
+      const groups = page.locator('.group-picks button')
+      await groups.first().waitFor()
+      assert.equal(await groups.count(), 2)
+      await groups.nth(1).click()
       await page.locator('.parameter-group').getByText('销毁比例', { exact: true }).waitFor()
-      assert.equal(await page.locator('.parameter-row b').count(), 5)
+      assert.equal(await page.locator('.parameter-row b').count(), 15)
       await page.locator('.rule-search input').fill('TVARA')
       assert.equal(await page.locator('.parameter-row b').count(), 5)
-      if (snapshot.governance.stage === 1 && snapshot.capabilities.scheduleRules) {
-        await page.locator('.parameter-row .rate').nth(4).waitFor()
-        const edit = page.locator('.edit-link:not(.rate)').first()
-        await edit.click()
-        await page.getByRole('dialog').waitFor()
-        assert.equal(await page.locator('.rule-sheet form').count(), 0)
-        await page.keyboard.press('Escape')
-        await page.getByRole('dialog').waitFor({ state: 'detached' })
-        await page.locator('.edit-link:focus').waitFor({ timeout: 3000 })
-        assert.equal(await page.locator('.rule-search input').inputValue(), 'TVARA')
-      }
+      assert.equal(await page.locator('.launch-rule, .edit-link').count(), 0)
+      assert.equal(await page.locator('.rule-search input').inputValue(), 'TVARA')
+      await page.locator('.rule-search input').fill('%')
+      assert.equal(await page.locator('.parameter-row b').filter({ hasText: '%' }).count(), 5)
       await page.locator('.rule-tools .secondary').click()
-      await page.getByText('三份规则记录一致').waitFor()
-      const panel = page.locator('.limit-panel')
-      await panel.getByText('探索与购地限额', { exact: true }).first().waitFor()
-      assert.deepEqual(await panel.locator('tbody tr').first().locator('td').allTextContents(), [
-        '20',
-        '64',
-        '8',
-        '1024',
-        '4096',
-      ])
-      assert.deepEqual(
-        await panel.locator('tbody tr').nth(1).locator('td').allTextContents(),
-        Object.values(snapshot.limits.current.values).map(String),
-      )
+      const panel = page.locator('.history-sheet')
+      const latest = panel.locator('.version-entry').first()
+      await latest.locator('summary').first().click()
+      await latest.locator('.evidence .matched').waitFor()
       await aligned(page)
-      await panel.locator('[name=limitVersion]').fill('1')
-      await panel.locator('button').click()
-      await panel.locator('[role=status] summary').filter({ hasText: 'v1' }).waitFor()
+      await page.keyboard.press('Escape')
+      await groups.first().click()
+      const rows = page.locator('.parameter-row[data-field]')
+      assert.deepEqual(await rows.locator('small').evaluateAll(items=>items.map(item=>Number(item.innerText.match(/\d+/)[0]))),
+        [20,64,8,1024,4096])
+      assert.deepEqual(await rows.locator('b').evaluateAll(items=>items.map(item=>parseInt(item.innerText))),
+        Object.values(snapshot.limits.current.values))
+      await page.locator('.rule-tools .secondary').click()
+      await panel.locator('[name=version]').fill('1')
+      await panel.locator('form button').click()
+      await latest.locator('h3').filter({ hasText: 'v1' }).waitFor()
+      await latest.locator('summary').click()
+      await latest.locator('pre').waitFor()
+      await page.keyboard.press('Escape')
       await nav.locator('a[href*="tab=votes"]').click()
       if (pin.root.charter.committee.some((key) => /^0x0+$/.test(key))) {
         await page.getByText('委员会尚未组建', { exact: false }).waitFor()
@@ -306,6 +392,9 @@ try {
       await world.waitFor()
       if (i === 0) {
         await page.locator('.origin-plot svg').waitFor()
+        const sample = page.locator('[data-program="message"]')
+        await sample.locator('summary').click()
+        await sample.locator('.id-value').last().click()
         for (const width of [320, 390, 768, 1024, 1440]) {
           await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 })
           await page.waitForFunction(
@@ -316,17 +405,19 @@ try {
               ) < 2,
           )
           const dims = await page.evaluate(() => ({
+            columns: getComputedStyle(document.querySelector('.program-grid')).gridTemplateColumns.split(' ').length,
             bottom: document.querySelector('.origin-plot').getBoundingClientRect().bottom,
             summary: document.querySelector('.schedule').getBoundingClientRect().bottom,
             overflow: [
               ...document.querySelectorAll(
-                '.bar,.overview-grid article,.indicators,.station,.chain-trigger',
+                '.bar,.overview-grid article,.indicators,.station,.chain-trigger,.program-card,.program-id,.program-title,.program-actions',
               ),
             ]
               .filter((x) => x.scrollWidth > x.clientWidth + 2)
               .map((x) => x.className),
           }))
           assert.deepEqual(dims.overflow, [], locale + ' ' + width)
+          assert.equal(dims.columns, width < 768 ? 1 : width < 1440 ? 2 : 3)
           if (width === 390) assert.ok(dims.bottom <= 844, locale + ' ' + dims.bottom)
           if (width === 1440) {
             assert.ok(dims.summary <= 900, locale + ' ' + dims.summary)
@@ -371,11 +462,11 @@ try {
         const summary = await page.locator('.stage-summary').boundingBox()
         assert.ok(summary.y + summary.height < 812)
         await page.locator('.subnav a[href*="tab=rules"]').click()
-        await page.locator('.families').waitFor()
+        await page.locator('.group-picks').waitFor()
         for (const width of [320, 390, 768, 1024, 1440]) {
           await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 })
           const dims = await page.evaluate(() => ({
-            bottom: document.querySelector('.families').getBoundingClientRect().bottom,
+            bottom: document.querySelector('.group-picks').getBoundingClientRect().bottom,
             overflow: document.documentElement.scrollWidth - innerWidth,
           }))
           assert.ok(dims.overflow <= 0, locale + ' ' + width + ' overflow ' + dims.overflow)
@@ -387,9 +478,10 @@ try {
         }
         await page.setViewportSize({ width: 375, height: 812 })
         await page.locator('.rule-tools .secondary').click()
-        await page.locator('.compact-limits summary').first().click()
-        await page.locator('.compact-limits dl').first().waitFor()
-        assert.equal(await page.locator('.compact-limits summary').count(), 5)
+        await page.locator('.history-sheet .version-entry summary').first().click()
+        await page.locator('.history-sheet pre').first().waitFor()
+        await aligned(page)
+        await page.keyboard.press('Escape')
       }
       await aligned(page)
       assert.ok(
@@ -421,6 +513,7 @@ try {
   await page.goto(base)
   await page.reload()
   await page.locator('[role=alert]').waitFor({ timeout: 24000 })
+  assert.equal(await page.locator('.project-loading').count(), 0)
   await world.click()
   await menu.locator('.chain-actions button:enabled').waitFor({ timeout: 18000 })
   disconnected = false

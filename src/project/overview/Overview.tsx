@@ -1,4 +1,4 @@
-import { programs, officeName } from '@myaiworld/vara/council'
+import { officeName } from '@myaiworld/vara/council'
 import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
@@ -7,7 +7,6 @@ import {
   CircleDollarSign,
   Gauge,
   Landmark,
-  Layers,
   Map,
   ScrollText,
   Users,
@@ -20,6 +19,7 @@ import { Facts, AccountId } from '../ui/Facts'
 import type { View } from '../session/view'
 import { agenda, barWidths, revealedShare } from './data'
 import { Origins } from './Origins'
+import { Programs } from './Programs'
 
 type Props = { view: View }
 
@@ -290,17 +290,7 @@ export function Overview({ view, t }: Props & { t: Copy }) {
         <Schedule view={view} />
         {view.s.capabilities?.management && <Governance view={view} t={t} />}
       </div>
-      <article>
-        <h2>{view.l('programs')}</h2>
-        <div className="program-strip">
-          {programs(view.pin).map(({ code, id, section, label }) => (
-            <Link key={code} to={view.link(section, { program: id })} title={code}>
-              <Layers size={14} />
-              {label}
-            </Link>
-          ))}
-        </div>
-      </article>
+      <Programs view={view} />
     </>
   )
 }

@@ -2,8 +2,9 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { X } from 'lucide-react'
-import type { Login, Receipt } from '@myaiworld/vara/council'
+import type { Receipt } from '@myaiworld/vara/council'
 import type { View } from '../session/view'
+import { PublicId } from '../ui/Facts'
 import { position } from '../ui/navigation'
 import { parameters, blockedReason, type RuleAction } from '../governance/ruleFields'
 import { RuleStatus, type Tracking } from '../governance/RuleStatus'
@@ -14,11 +15,10 @@ import { useSubmission } from './useSubmission'
 type Props = {
   view: View
   action: RuleAction
-  login?: Login
   remember: (r: Receipt) => void
   children: ReactNode
 }
-export function RulePanel({ view, action, login, remember, children }: Props) {
+export function RulePanel({ view, action, remember, children }: Props) {
   const { l, m } = view
   const navigate = useNavigate()
   const { state } = useLocation()
@@ -85,11 +85,10 @@ export function RulePanel({ view, action, login, remember, children }: Props) {
               <X size={20} />
             </Dialog.Close>
           </div>
-          {login ? (
+          {view.viewer ? (
             <Editor
-              key={login.address}
+              key={[view.pin.root.origin, view.viewer, action].join(':')}
               view={view}
-              login={login}
               action={action}
               first={field?.name}
               remember={remember}
@@ -116,14 +115,12 @@ export function RulePanel({ view, action, login, remember, children }: Props) {
 }
 function Editor({
   view,
-  login,
   action,
   first,
   remember,
   dirty,
   lock,
-}: Omit<Props, 'children' | 'login'> & {
-  login: Login
+}: Omit<Props, 'children'> & {
   first?: string
   dirty: (v: boolean) => void
   lock: (v: boolean) => void
@@ -142,7 +139,6 @@ function Editor({
   }
   const { preview, busy, error, active, queued, reset, prepare, sign } = useSubmission({
     view,
-    login,
     action: allowed ? action : undefined,
     refresh: () => view.refresh?.(),
     remember: (receipt, p) => {
@@ -172,8 +168,14 @@ function Editor({
       </ol>
       {result ? (
         <>
-          <RuleStatus view={view} track={result} />
-          <Link className="record" to={view.link(2, { tab: 'rules' })}>
+          <RuleStatus view={view} track={result} showChange />
+          <Link
+            className="record"
+            to={view.link(2, {
+              tab: 'rules',
+              group: action === 'scheduleRules' ? 'rules' : 'limits',
+            })}
+          >
             {l('rulesTab')} →
           </Link>
         </>
@@ -185,6 +187,7 @@ function Editor({
       ) : (
         <>
           <div hidden={!!preview}>
+            <p className="draft-state">{l('editingRules')}</p>
             <RuleForm
               view={view}
               first={first}
@@ -218,7 +221,17 @@ function Editor({
         </>
       )}
       {error && <p role="alert">{error}</p>}
-      {busy && <p role="status">{queued ? l('queued') + ' ' + queued : '…'}</p>}
+      {busy && (
+        <p role="status">
+          {queued ? (
+            <>
+              {l('queued')} · <PublicId value={queued} l={l} />
+            </>
+          ) : (
+            '…'
+          )}
+        </p>
+      )}
     </div>
   )
 }

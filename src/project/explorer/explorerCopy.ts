@@ -42,11 +42,11 @@ const labels = {
   ],
   gameLink: ['前往游戏', '前往遊戲', 'Open game', 'ゲームへ', '게임 열기'],
   actions: [
-    '登录后按岗位与账本状态显示可用表单。',
-    '登入後依職位與帳本狀態顯示可用表單。',
-    'Forms depend on the signed-in role and ledger state.',
-    'ログイン後、役職と台帳の状態に応じてフォームを表示します。',
-    '로그인 후 직책과 원장 상태에 따라 양식이 표시됩니다.',
+    '可办理的操作取决于所选账户的权限和当前账本状态。',
+    '可辦理的操作取決於所選帳戶的權限和目前帳本狀態。',
+    'Available actions depend on the selected account and the current ledger state.',
+    '選択したアカウントの権限と現在の台帳の状態に応じて操作が表示されます。',
+    '선택한 계정의 권한과 현재 원장 상태에 따라 가능한 작업이 표시됩니다.',
   ],
   deployment: ['部署工具', '部署工具', 'Deployment tooling', '配置ツール', '배포 도구'],
   deploymentNote: [

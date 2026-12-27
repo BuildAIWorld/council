@@ -3,7 +3,14 @@ import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, useSearchParams } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { CouncilClient, Motion, Preview, Receipt } from '@myaiworld/vara/council'
+import type {
+  CouncilClient,
+  Motion,
+  Preview,
+  Receipt,
+  RuleComparison,
+  RuleVersion,
+} from '@myaiworld/vara/council'
 import { messages } from '../src/shared/i18n'
 import { Duties } from '../src/project/duties/Duties'
 import { managementCopy } from '../src/project/duties/managementCopy'
@@ -18,6 +25,8 @@ import { address as vara, permissions } from '@myaiworld/vara/council'
 import { RuleWorkspace } from '../src/project/governance/RuleWorkspace'
 const rules = {
   version: 1,
+  notice: 12,
+  next: null,
   explore: '0.01',
   buy: '1',
   birth: '1',
@@ -68,13 +77,21 @@ const client = {
     switchTo = cb
     cb([injected, bob, '5ExampleWallet'])
   },
-  login: async (address) => {
+  login: async () => {
     document.body.dataset.attempts = String(++attempts)
-    if (location.search.includes('lateLogin')) switchTo([bob])
-    if (location.search.includes('rejectLogin')) throw Error('DECLINED')
+    throw Error('Unexpected login')
+  },
+  selectAccount: async (address) => {
     document.body.dataset.injected = address
+    if (location.search.includes('rejectSelection')) throw Error('DECLINED')
+    if (location.search.includes('lateSelection') && address === injected) {
+      switchTo([bob])
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      document.body.dataset.late = 'done'
+      return alice
+    }
     signer = vara.toHex(address)
-    return { address: signer, expires: Date.now() + (location.search.includes('brief') ? 800 : 60000) }
+    return signer
   },
   logout: () => {
     signer = ''
@@ -102,7 +119,7 @@ const client = {
     } satisfies Preview
   },
   submit: async (_, queued) => {
-    submissions++
+    document.body.dataset.submissions = String(++submissions)
     if (outcome === 'reject') throw Error('CANCELLED')
     queued(hash)
     if (outcome === 'timeout') throw Error('UNKNOWN_RESULT')
@@ -117,27 +134,130 @@ const client = {
   catalog: [],
 } satisfies Partial<CouncilClient>
 
+function schedule(view: View, scenario: string) {
+  const { s } = view
+  const gear = scenario === 'checking' ? 40120 : scenario === 'active' ? 40160 : 40072
+  const active = scenario === 'active'
+  const first = { ...current, start: 100, scheduled: 88, decision: hash }
+  const second = {
+    ...first,
+    version: 3,
+    scheduled: 40000,
+    start: 40120,
+    values: { ...first.values, survey: 2 },
+  }
+  const previous: RuleVersion = {
+    version: 2,
+    start: 200,
+    prices: ['0.01', '0', '1', '1', '0.0001'],
+    burns: [10000, 5000, 5000, 5000, 10000],
+    windows: [200, 8, 600, 5, 120],
+    digest: hash,
+    proposal: hash,
+  }
+  const next: RuleVersion = {
+    ...previous,
+    version: 3,
+    start: 40160,
+    prices: ['0.01', '1', '1', '1', '0.0001'],
+    burns: [10000, 0, 0, 0, 10000],
+  }
+  const live = active ? next : previous
+  const state =
+    scenario === 'conflict' || scenario === 'missing' ? scenario : active ? 'active' : 'waiting'
+  const bad = state === 'missing' || state === 'conflict'
+  s.gear = gear
+  s.hash = hash + scenario
+  if (scenario === 'proposal') {
+    s.governance!.motions = [
+      { ...motion(5), until: 40200, limits: { parent: 2, start: 40500, values: second.values } },
+    ]
+    return
+  }
+  s.limits = {
+    ...s.limits!,
+    current: active ? second : first,
+    round: first,
+    next: active ? null : second,
+  }
+  s.rules = {
+    ...s.rules,
+    version: live.version,
+    buy: live.prices[1],
+    burns: live.burns,
+    windows: live.windows,
+    next: active ? null : next.start,
+    digest: live.digest,
+    actualSpeech: [5, 120],
+  }
+  if (scenario === 'speech') {
+    next.windows = [200, 8, 600, 6, 120]
+    s.rules.actualSpeech = [6, 120]
+  }
+  view.disconnected = scenario === 'offline'
+  view.writable = !view.disconnected
+  view.client = {
+    ...view.client,
+    limitVersion: async (_, v) => (v === 2 ? first : null),
+    ruleComparison: async (at, version): Promise<RuleComparison> => {
+      const changes: RuleComparison['changes'] = []
+      for (const group of ['prices', 'burns', 'windows'] as const)
+        next[group].forEach((after, index) => {
+          const before = previous[group][index]!
+          if (before !== after) changes.push({ group, index, before, after })
+        })
+      return {
+        at,
+        gear,
+        version,
+        state,
+        target: bad ? null : next,
+        previous,
+        changes: bad ? null : changes,
+        actualSpeech: s.rules.actualSpeech!,
+        ledgers: (['world', 'land', 'resident'] as const).map((name) => ({
+          name,
+          current: live,
+          next: s.rules.next ?? null,
+          previous,
+          target:
+            name !== 'resident'
+              ? next
+              : state === 'missing'
+                ? null
+                : state === 'conflict'
+                  ? { ...next, digest: 'different' }
+                  : next,
+        })),
+      }
+    },
+  }
+}
+
 function Fixture() {
   const [params] = useSearchParams()
+  const [scenario, setScenario] = useState(params.get('scenario'))
+  const language = (params.get('language') as View['locale']) || 'en'
   const rulePage = params.get('tab') === 'rules'
   const [epoch, setEpoch] = useState(1)
   const [owner, setOwner] = useState(alice)
   const [native, setNative] = useState(10)
+  const [gear, setGear] = useState(9)
   const [count, setCount] = useState(0)
   const wallet = useWallet(client as unknown as CouncilClient)
   const view = {
     params,
     client,
     writable: true,
-    locale: 'en',
-    l: translator('en'),
-    m: managementCopy(t),
+    locale: language,
+    l: translator(language),
+    m: managementCopy(messages[language]),
     link: (section: number, fields: Record<string, string>) =>
       '/project?section=' + section + '&' + new URLSearchParams(fields),
     pin: { root: { origin: hash, charter: { committee: ['v1', 'v2'] } }, block: hash },
     s: {
       hash,
-      gear: 9,
+      gear,
       native,
       deadline: 0,
       limitNotice: 12,
@@ -157,12 +277,27 @@ function Fixture() {
       },
     },
   } as unknown as View
-  if (wallet.login) view.permissions = permissions(view, wallet.login.address)
+  if (scenario) schedule(view, scenario)
+  if (wallet.selection) {
+    view.viewer = wallet.selection.address
+    view.permissions = permissions(view, view.viewer)
+  }
   return (
     <main className="dashboard wrap">
       <div className="commands">
+        {scenario &&
+          ['waiting', 'checking', 'active', 'offline', 'missing', 'conflict', 'speech'].map(
+            (id) => (
+              <button key={id} data-scenario={id} onClick={() => setScenario(id)}>
+                {id}
+              </button>
+            ),
+          )}
         <button onClick={() => setEpoch((v) => v + 1)}>New epoch</button>
         <button onClick={() => setNative(42)}>Expire</button>
+        <button data-advance-gear onClick={() => setGear(130)}>
+          Advance Gear
+        </button>
         <button onClick={() => setOwner((v) => (v === alice ? bob : alice))}>Toggle owner</button>
         <button onClick={() => switchTo([bob])}>New account</button>
         <button

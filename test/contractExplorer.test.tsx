@@ -23,8 +23,10 @@ const base: ExplorerMethod = {
   actions: [],
   fields: [],
 }
-function render(catalog: ExplorerMethod[], query: string, locale: Locale = 'en') {
+function render(catalog: ExplorerMethod[], query: string, locale: Locale = 'en', allowed = false) {
   const view = {
+    writable: true,
+    permissions: allowed ? { actions: ['retryPayment'] } : undefined,
     pin: { root: { charter: {} } },
     l: translator(locale),
     s: {
@@ -67,8 +69,9 @@ test('forms link to dedicated duties only, never for pinned blocks or callbacks'
     program: 'world',
     actions: ['retryPayment'],
   }
-  assert.match(render([row], ''), /duties=1&amp;action=retryPayment&amp;ledger=world/)
-  assert.doesNotMatch(render([row], 'at=hash'), /href=|<form/)
+  assert.doesNotMatch(render([row], ''), /duties=|<form/)
+  assert.match(render([row], '', 'en', true), /duties=1&amp;action=retryPayment&amp;ledger=world/)
+  assert.doesNotMatch(render([row], 'at=hash', 'en', true), /href=|<form/)
   const blocked = render([{ ...row, kind: 'callback', source: 'WorldRegistry' }], '')
   assert.match(blocked, /WorldRegistry/)
   assert.doesNotMatch(blocked, /href=|<form/)

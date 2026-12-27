@@ -294,7 +294,7 @@
 }
 
 .dashboard .section-heading, .dashboard .treasury h2,
-.dashboard .observation, .observation span, .program-strip, .program-strip a,
+.dashboard .observation, .observation span,
 .dashboard .public-id, .dashboard .vault-total {
   display: flex;
   align-items: center;
@@ -316,12 +316,6 @@
 }
 .dashboard .observation { margin-block: 16px }
 .dashboard .observation svg, .dashboard .treasury h2 svg { color: var(--primary); flex: none }
-.dashboard .program-strip { flex-wrap: wrap; gap: 8px }
-.dashboard .program-strip a {
-  padding: 8px 12px; min-height: 40px; border-radius: 6px; text-decoration: none;
-  font-size: var(--text-sm); background: var(--color-paper-3);
-}
-.dashboard .program-strip a:is(:hover, :focus-visible) { background: var(--ocean); color: var(--ivory) }
 .dashboard .vault-total {
   border-radius: 10px; padding: 20px; background: var(--night); color: var(--ivory);
   justify-content: space-between; flex-wrap: wrap;

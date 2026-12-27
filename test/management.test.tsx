@@ -82,8 +82,9 @@ test('all five locales show each proposed rule and distinguish unavailable prior
     const fields = renderToStaticMarkup(
       <RuleForm action="scheduleRules" view={{...view,m}} busy={false} voter={false} dirty={()=>{}} prepare={()=>{}}/>,
     )
-    assert.equal(fields.match(/<input/g)?.length,17)
-    assert.ok(fields.includes('name="hash"'))
+    assert.equal(fields.match(/<input/g)?.length, 15)
+    assert.doesNotMatch(fields, /name="(hash|start)"/)
+    assert.ok(fields.includes(view.l('scheduleError')))
     names.add(m('scheduleRules'))
     const diff = renderToStaticMarkup(
       <ManagementDiff terms={terms} preview={preview} view={view} m={m} />,

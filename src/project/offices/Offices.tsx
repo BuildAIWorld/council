@@ -48,8 +48,7 @@ export function Offices({ view }: { view: View }) {
                 </Link>
               ) : (
                 name !== 'unknown' &&
-                (!view.permissions ||
-                  view.permissions.offices.some((o) => o.role === row.role)) && (
+                view.permissions?.offices.some((o) => o.role === row.role) && (
                   <Actions
                     view={view}
                     fields={{ role: row.role }}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { Plus, RotateCcw } from 'lucide-react'
+import { RuleTiming, useRuleTiming } from './RuleTiming'
 import { Field } from '@/shared/Field'
 import type { View } from '../session/view'
 import {
@@ -24,7 +25,7 @@ type Props = {
 export function RuleForm({ view, action, first, busy, voter, prepare, dirty }: Props) {
   const { s, l, m } = view
   const rules = action === 'scheduleRules'
-  const min = rules ? Math.max(s.gear + 1, s.deadline) : earliestLimit(view, action)
+  const min = rules ? 0 : earliestLimit(view, action)
   const [base] = useState(() => ({
     parent: rules ? s.rules.version : s.limits!.current.version,
     fields: parameters(view, action),
@@ -45,20 +46,20 @@ export function RuleForm({ view, action, first, busy, voter, prepare, dirty }: P
     defaultValues: {
       ...Object.fromEntries(fields.map((f) => [f.name, f.value])),
       start: base.start,
-      hash: '',
     },
     mode: 'onBlur',
   })
-  useEffect(() => {
-    dirty(isDirty)
-  }, [dirty, isDirty])
   const values = watch()
+  const timing = useRuleTiming(s, rules, values.ttl ?? '')
+  useEffect(() => {
+    dirty(isDirty || (timing.choice.custom && !!timing.choice.height))
+  }, [dirty, isDirty, timing.choice])
   const count = fields.filter((f) => decimal(values[f.name] ?? '') !== decimal(f.value)).length
   const showAll = !visible.length || visible.length === fields.length
   function input(
     name: string,
     validate: (v: string) => boolean | string,
-    mode: 'numeric' | 'decimal' | 'text' = 'numeric',
+    mode: 'numeric' | 'decimal' = 'numeric',
   ) {
     return (
       <input
@@ -78,8 +79,11 @@ export function RuleForm({ view, action, first, busy, voter, prepare, dirty }: P
       const value = raw[f.name]!
       data.set(f.name, f.kind === 'burn' ? String(basisPoints(value)) : value)
     }
-    data.set('start', raw.start!)
-    if (rules) data.set('hash', raw.hash!)
+    if (rules) {
+      if (!timing.valid || !timing.schedule || timing.schedule.parent !== parent) return
+      data.set('start', timing.choice.height)
+      data.set('hash', timing.schedule.hash)
+    } else data.set('start', raw.start!)
     if (voter) {
       data.set('token', raw.token!)
       data.set('version', raw.version!)
@@ -97,11 +101,7 @@ export function RuleForm({ view, action, first, busy, voter, prepare, dirty }: P
             {Object.keys(errors).map((key) => (
               <button key={key} type="button" onClick={() => setFocus(key)}>
                 {fields.find((f) => f.name === key)?.label ??
-                  (key === 'hash'
-                    ? 'H256'
-                    : key === 'start'
-                      ? m('start')
-                      : m(key === 'token' ? 'token' : 'version'))}{' '}
+                  (key === 'start' ? m('start') : m(key === 'token' ? 'token' : 'version'))}{' '}
                 · {errors[key]?.message}
               </button>
             ))}
@@ -183,32 +183,19 @@ export function RuleForm({ view, action, first, busy, voter, prepare, dirty }: P
           </>
         )}
         <div className="schedule-inputs">
-          <Field
-            name="start"
-            title={m('start') + ' · Gear'}
-            error={errors.start?.message}
-            help={
-              rules
-                ? l('startGuide')
-                : l('earliest') + ' ' + min + ' · ' + l('suggested') + ' ' + (min + 120)
-            }
-          >
-            {input(
-              'start',
-              (v) =>
-                /^[1-9]\d{0,9}$/.test(v) &&
-                Number(v) >= min &&
-                Number(v) + (rules ? Number(values.ttl) : 0) <= 4294967295,
-            )}
-          </Field>
-          {rules && (
+          {rules ? (
+            <RuleTiming view={view} timing={timing} />
+          ) : (
             <Field
-              name="hash"
-              title={l('newId')}
-              error={errors.hash?.message}
-              help="0x + 64 (0–9, a–f)"
+              name="start"
+              title={m('start') + ' · Gear'}
+              error={errors.start?.message}
+              help={l('earliest') + ' ' + min + ' · ' + l('suggested') + ' ' + (min + 120)}
             >
-              {input('hash', (v) => /^0x[0-9a-f]{64}$/.test(v) && !/^0x0+$/.test(v), 'text')}
+              {input(
+                'start',
+                (v) => /^[1-9]\d{0,9}$/.test(v) && Number(v) >= min && Number(v) <= 4294967295,
+              )}
             </Field>
           )}
         </div>
@@ -218,7 +205,7 @@ export function RuleForm({ view, action, first, busy, voter, prepare, dirty }: P
         <span>
           {l('unchangedRows')} · {fields.length - count}
         </span>
-        <button type="submit" disabled={!count || !isDirty || busy}>
+        <button type="submit" disabled={!count || !isDirty || busy || (rules && !timing.valid)}>
           {l('preview')} · {count}
         </button>
       </footer>

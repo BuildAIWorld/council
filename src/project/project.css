@@ -1,5 +1,57 @@
 /* Hallmark · scope: app · genre: modern-minimal · theme: custom · idea: "Read a public register under the golden temple" · signature: the temple index and folding register · nav: six sections · body: Inter · accent: gold */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, keep the active tab visible on narrow screens */
+/* The live dashboard stylesheet is still downloading during the first wait. */
+body:has(.project-loading) { background: #f4f6f5 }
+main:has(.project-loading) { display: grid; align-items: center }
+.project-loading {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 24px;
+  padding: 36px 16px;
+  color: var(--primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-align: center;
+  pointer-events: none;
+}
+/* Keep short screens in flow. The response guide can render before the first snapshot. */
+@media (min-height: 30rem) {
+  .project-loading {
+    position: absolute;
+    inset: 0;
+    height: fit-content;
+    margin: auto;
+  }
+  .dashboard:has(> .project-loading) { align-self: start }
+  .project-loading ~ article { margin-block-start: 50dvh }
+}
+.loading-globe {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  color: var(--gold);
+  background: var(--night);
+  outline: 1px solid var(--gold);
+  outline-offset: -6px;
+  box-shadow: 0 8px 24px #063f4724;
+}
+.loading-globe::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 3px solid #0b75651c;
+  border-top-color: var(--primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loading-globe::before { animation: globe-orbit 1.4s linear infinite }
+}
+@keyframes globe-orbit { to { transform: rotate(1turn) } }
 .council-bar { background: var(--night); color: var(--ivory) }
 .council-bar .bar {
   width: min(93.8%, var(--container));

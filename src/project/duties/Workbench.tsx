@@ -2,11 +2,11 @@ import { groupFor, groupNames, groups as tasks, initialRecord } from './tasks'
 import { DutySummary, dutyNames } from './DutySummary'
 import { Review } from './Review'
 import { useState } from 'react'
-import { address, permissions, officeName } from '@myaiworld/vara/council'
+import { address, officeName } from '@myaiworld/vara/council'
 import { position } from '../ui/navigation'
 import { isRuleAction } from '../governance/ruleFields'
 import { Link, useNavigate } from 'react-router-dom'
-import type { Action, Login, Receipt } from '@myaiworld/vara/council'
+import type { Action, Receipt } from '@myaiworld/vara/council'
 import { Facts } from '@/project/ui/Facts'
 import type { View } from '@/project/session/view'
 import { useSubmission } from './useSubmission'
@@ -15,20 +15,19 @@ import { managed, type ManagementCopy } from './managementCopy'
 
 export function Workbench({
   view,
-  login,
+  roles,
   refresh,
   remember,
   m,
 }: {
   m: ManagementCopy
   view: View
-  login: Login
+  roles: NonNullable<View['permissions']>
   refresh: () => void
   remember: (r: Receipt) => void
 }) {
   const { s, l, pin, params, link } = view
   const label = (name: Action) => (managed(name) ? m(name) : l(name))
-  const roles = view.permissions ?? permissions(view, login.address)
   const { tech, lead, finance, actions } = roles
   const [selected, setSelected] = useState<Action | undefined>(() =>
     actions.find((name) => name === params.get('action')),
@@ -47,7 +46,6 @@ export function Workbench({
   const action = blocked ? undefined : selected
   const { active, busy, error, preview, receipt, queued, reset, prepare, sign } = useSubmission({
     view,
-    login,
     action,
     refresh,
     remember,

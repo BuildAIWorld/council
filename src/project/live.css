@@ -5,4 +5,5 @@
 @import "./governance/rules.css";
 @import "./ui/chain.css";
 @import "./overview/overview.css";
+@import "./overview/programs.css";
 @import "./ui/wallet.css";

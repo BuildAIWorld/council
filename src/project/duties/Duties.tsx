@@ -39,7 +39,7 @@ function recent(key: string): Reference[] {
 
 export function Duties({ walletSlot, wallet, view, t, refresh }: Props) {
   const { l, params } = view
-  const { login } = wallet
+  const { selection } = wallet
   const { key: locationKey } = useLocation()
   const [walletRoute, setWalletRoute] = useState<string>()
   const walletOpen = walletRoute === locationKey
@@ -101,7 +101,12 @@ export function Duties({ walletSlot, wallet, view, t, refresh }: Props) {
         {account}
       </WalletMenu>
       {rule ? (
-        <RulePanel key={action} view={view} action={action} login={login} remember={remember}>
+        <RulePanel
+          key={action + ':' + selection?.revision}
+          view={view}
+          action={action}
+          remember={remember}
+        >
           {walletOpen ? account : access}
         </RulePanel>
       ) : (
@@ -116,13 +121,13 @@ export function Duties({ walletSlot, wallet, view, t, refresh }: Props) {
                 <X size={19} />
               </Link>
             </div>
-            {login ? (
+            {selection && view.permissions ? (
               <Workbench
                 m={m}
                 remember={remember}
-                key={login.address + ':' + params.toString()}
+                key={selection.revision + ':' + params.toString()}
                 view={view}
-                login={login}
+                roles={view.permissions}
                 refresh={refresh}
               />
             ) : (

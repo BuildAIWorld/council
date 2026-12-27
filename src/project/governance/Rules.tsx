@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { View } from '../session/view'
@@ -36,35 +35,12 @@ export function Rules({ view: { s, l, link } }: { view: View }) {
   )
 }
 
-export function RuleAudit({ view, target }: { view: View; target?: number }) {
-  const { l, s } = view
-  const [version, setVersion] = useState<number>()
-  const id = String(version ?? target ?? s.rules.version + (s.rules.next ? 1 : 0))
-  const books = ['resident', 'world', 'land']
+export function RuleAudit({ view, target }: { view: View; target: number }) {
+  const { l } = view
+  const id = String(target)
+  const books = ['world', 'land', 'resident']
   return (
-    <article>
-      <h2>{l('ledgerReview')}</h2>
-      <form
-        className="query-row"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setVersion(Number(new FormData(e.currentTarget).get('version')))
-        }}
-      >
-        <label>
-          {l('ruleVersion')}
-          <input
-            key={id}
-            name="version"
-            required
-            min={1}
-            max={4294967295}
-            type="number"
-            defaultValue={id}
-          />
-        </label>
-        <button>{l('find')}</button>
-      </form>
+    <>
       <h3>
         {l('ruleVersion')} · v{id}
       </h3>
@@ -90,6 +66,6 @@ export function RuleAudit({ view, target }: { view: View; target?: number }) {
           { id: 'message:Conversation.Windows', title: l('currentSpeech') },
         ]}
       />
-    </article>
+    </>
   )
 }

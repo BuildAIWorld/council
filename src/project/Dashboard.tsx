@@ -1,6 +1,7 @@
 import './live.css'
 import { createPortal } from 'react-dom'
 import { ChainMenu } from './ui/ChainMenu'
+import { ProjectLoading } from './ui/ProjectLoading'
 import { useEffect, useState, useRef } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -63,25 +64,28 @@ function Connected({
   const disconnected = query.isError || query.failureCount > 0
   const canManage = !!client && !!s?.capabilities?.management && at === null && !disconnected
   const wallet = useWallet(canManage ? client : null)
-  const base = s && client ? { s, pin: client.deployment, client, l, params, link } : null
+  // A failed refresh closes the socket. Keep the verified public rules and cached reads visible.
+  const rulesOffline = disconnected && section === 2 && params.get('tab') === 'rules'
+  const reader = rulesOffline ? session.lastVerified : client
+  const base = s && reader ? { s, pin: reader.deployment, client: reader, l, params, link } : null
   const [tracking, setTracking] = useState<View['tracking']>({})
-  const activeLogin = useRef(wallet.login)
+  const activeSelection = useRef(wallet.selection)
   useEffect(() => {
-    activeLogin.current = wallet.login
+    activeSelection.current = wallet.selection
     setTracking({})
     return () => {
-      activeLogin.current = undefined
+      activeSelection.current = undefined
     }
-  }, [wallet.login, epoch])
+  }, [wallet.selection, epoch])
   const refresh = () => void query.refetch({ cancelRefetch: false })
   const view = base && {
     refresh,
-    tracking: activeLogin.current === wallet.login ? tracking : undefined,
+    tracking: activeSelection.current === wallet.selection ? tracking : undefined,
     track: (entry: Tracking) => {
       if (
-        wallet.login &&
-        activeLogin.current === wallet.login &&
-        wallet.login.address === entry.preview.signer
+        wallet.selection &&
+        activeSelection.current === wallet.selection &&
+        wallet.selection.address === entry.preview.signer
       ) {
         setTracking((old) => ({
           ...old,
@@ -91,10 +95,13 @@ function Connected({
     },
     ...base,
     locale,
+    disconnected,
+    paused: !auto,
     writable: canManage,
-    viewer: canManage ? wallet.login?.address : undefined,
+    viewer: canManage ? wallet.selection?.address : undefined,
     m: managementCopy(t),
-    permissions: canManage && wallet.login ? permissions(base, wallet.login.address) : undefined,
+    permissions:
+      canManage && wallet.selection ? permissions(base, wallet.selection.address) : undefined,
   }
   useEffect(() => {
     onManagement(canManage)
@@ -124,27 +131,30 @@ function Connected({
           />,
           chainSlot,
         )}
-      <div className="dashline">
-        <div className="section-heading">
-          <span className="section-seal">
-            <Icon size={22} />
-          </span>
-          <h1 id="chapter" tabIndex={-1}>
-            {t.project.sections[section]![0]}
-          </h1>
-          {section === 2 && s?.governance && params.get('tab') === 'rules' && (
-            <strong className="rule-stage">G{s.governance.stage}</strong>
-          )}
+      {!s && !disconnected ? (
+        <ProjectLoading label={t.loading} />
+      ) : (
+        <div className="dashline">
+          <div className="section-heading">
+            <span className="section-seal">
+              <Icon size={22} />
+            </span>
+            <h1 id="chapter" tabIndex={-1}>
+              {t.project.sections[section]![0]}
+            </h1>
+            {section === 2 && s?.governance && params.get('tab') === 'rules' && (
+              <strong className="rule-stage">G{s.governance.stage}</strong>
+            )}
+          </div>
+          {section === 0 && view && <OverviewStatus view={view} />}
         </div>
-        {section === 0 && view && <OverviewStatus view={view} />}
-      </div>
+      )}
       {at !== null && (
         <p className="readonly-note">
           {l('archived')} · <Link to={snapshotLink()}>{l('latest')}</Link>
         </p>
       )}
       {disconnected && <p role="alert">{at === null && auto ? l('offline') : l('old')}</p>}
-      {!s && !disconnected && <p role="status">{t.loading}</p>}
       {view && !view.s.capabilities?.management && (
         <p className="readonly-note">{l('readOnlyWorld')}</p>
       )}
@@ -179,18 +189,20 @@ function Connected({
       )}
       {view && (
         <>
-          <Inclusion view={view} />
+          {!rulesOffline && <Inclusion view={view} />}
           {section === 0 && <Overview view={view} t={t} />}
           {section === 4 && <LandView view={view} />}
           {section === 1 && <Offices view={view} />}
           {section === 2 && <GovernanceView view={view} />}
           {section === 3 && <FinanceView view={view} />}
-          <Diagnostics
-            key={section + ':' + (params.get('program') ?? '')}
-            view={view}
-            locale={locale}
-            section={section}
-          />
+          {!rulesOffline && (
+            <Diagnostics
+              key={section + ':' + (params.get('program') ?? '')}
+              view={view}
+              locale={locale}
+              section={section}
+            />
+          )}
         </>
       )}
     </section>

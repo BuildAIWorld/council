@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Action, Login, Preview, Receipt } from '@myaiworld/vara/council'
+import type { Action, Preview, Receipt } from '@myaiworld/vara/council'
 import type { View } from '../session/view'
 import { previewLimits } from '../governance/parameters'
 import { formIntent } from './intent'
@@ -7,7 +7,6 @@ import { previewContext } from './tasks'
 
 type Submission = {
   view: View
-  login: Login
   action?: Action
   refresh: () => void
   remember: (r: Receipt, preview: Preview) => void
@@ -15,9 +14,11 @@ type Submission = {
 }
 
 // The form owns the draft. This hook owns the lifetime of one SDK preview and its receipt.
-export function useSubmission({ view, login, action, refresh, remember, unknown }: Submission) {
+export function useSubmission({ view, action, refresh, remember, unknown }: Submission) {
   const { s, l, pin, client } = view
-  const context = previewContext(s, login.address, action)
+  const signer = view.viewer
+  const allowed = !!signer && !!action && view.writable && !!view.permissions?.actions.includes(action)
+  const context = previewContext(s, signer ?? '', action)
   const [reviewContext, setReviewContext] = useState('')
   const request = useRef(0)
   const submitting = useRef(false)
@@ -30,14 +31,15 @@ export function useSubmission({ view, login, action, refresh, remember, unknown 
   const active =
     preview &&
     preview.action === action &&
-    preview.signer === login.address &&
+    preview.signer === signer &&
     context === reviewContext &&
-    !!view.writable &&
+    allowed &&
     s.native < preview.validBefore &&
     (!preview.intent?.rules ||
       (preview.intent.rules.parent === s.rules.version &&
         !s.rules.next &&
-        preview.intent.rules.start > s.gear &&
+        s.rules.notice !== undefined &&
+        preview.intent.rules.start - s.gear >= s.rules.notice &&
         preview.intent.rules.start >= s.deadline)) &&
     (!schedule ||
       (schedule.parent === s.limits?.current.version &&
@@ -49,7 +51,7 @@ export function useSubmission({ view, login, action, refresh, remember, unknown 
   // An old preview must stay invalid even if the original roles are restored.
   useEffect(() => {
     request.current++
-  }, [context, view.writable])
+  }, [context, allowed])
   useEffect(() => {
     if (preview && !active && !busy) {
       setPreview(undefined)
@@ -65,7 +67,7 @@ export function useSubmission({ view, login, action, refresh, remember, unknown 
     setError('')
   }
   async function prepare(form: FormData) {
-    if (!action || busy || !view.writable || login.expires <= Date.now()) return
+    if (!action || busy || !allowed) return
     const run = ++request.current
     setBusy(true)
     setError('')
@@ -78,7 +80,7 @@ export function useSubmission({ view, login, action, refresh, remember, unknown 
       const next = await client.preview(intent)
       if (
         next.action !== action ||
-        next.signer !== login.address ||
+        next.signer !== signer ||
         JSON.stringify(next.intent) !== expected
       )
         throw Error('PREVIEW')
@@ -97,7 +99,7 @@ export function useSubmission({ view, login, action, refresh, remember, unknown 
     }
   }
   async function sign() {
-    if (!preview || submitting.current || busy || !active || login.expires <= Date.now()) return
+    if (!preview || submitting.current || busy || !active) return
     setBusy(true)
     setError('')
     setQueued('')

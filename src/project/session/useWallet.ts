@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CouncilClient, Login } from '@myaiworld/vara/council'
+import type { CouncilClient } from '@myaiworld/vara/council'
 
-// Reject late extension callbacks after a disconnect, provider change or new account list.
 export function useWallet(client: CouncilClient | null) {
   const [accounts, setAccounts] = useState<string[]>([])
   const [address, setAddress] = useState('')
   const [provider, setProvider] = useState('')
-  const [login, setLogin] = useState<Login>()
+  const [selection, setSelection] = useState<{ address: string; revision: number }>()
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
   const generation = useRef(0)
-  const credentials = useRef(0)
+  const revision = useRef(0)
+  const raw = useRef('')
   function clear() {
     generation.current++
-    credentials.current++
-    setLogin(undefined)
+    revision.current++
+    raw.current = ''
+    setSelection(undefined)
     setProvider('')
     setAccounts([])
     setAddress('')
@@ -29,17 +30,31 @@ export function useWallet(client: CouncilClient | null) {
     clear()
     return () => {
       generation.current++
-      credentials.current++
+      revision.current++
       client?.logout()
     }
   }, [client])
-  useEffect(() => {
-    if (!login) return
-    const timer = setTimeout(disconnect, Math.max(0, login.expires - Date.now()))
-    return () => clearTimeout(timer)
-  }, [login, client])
 
-  async function connect(name: string, preferred = '') {
+  // Every account-list notification invalidates the SDK preview, even for the same address.
+  async function select(next: string) {
+    const run = ++revision.current
+    raw.current = next
+    setAddress(next)
+    setSelection(undefined)
+    setError(!next)
+    setBusy(!!next)
+    if (!client || !next) return
+    try {
+      const id = await client.selectAccount(next)
+      if (run === revision.current) setSelection({ address: id, revision: run })
+    } catch {
+      if (run === revision.current) setError(true)
+    } finally {
+      if (run === revision.current) setBusy(false)
+    }
+  }
+
+  async function connect(name: string) {
     if (!client || busy) return
     clear()
     const run = generation.current
@@ -47,64 +62,21 @@ export function useWallet(client: CouncilClient | null) {
     try {
       await client.connect(name, (list) => {
         if (run !== generation.current) return
-        credentials.current++
-        setLogin(undefined)
         setProvider(name)
         setAccounts(list)
-        setAddress((current) =>
-          list.includes(current) ? current : list.includes(preferred) ? preferred : (list[0] ?? ''),
-        )
-        setError(!list.length)
-        setBusy(false)
+        void select(list.includes(raw.current) ? raw.current : (list[0] ?? ''))
       })
     } catch {
-      if (run === generation.current) setError(true)
-    } finally {
-      if (run === generation.current) setBusy(false)
+      if (run === generation.current) {
+        disconnect()
+        setError(true)
+      }
     }
   }
   function choose(next: string) {
-    if (busy || !accounts.includes(next) || next === address) return
-    // SDK logout also releases the extension subscription.
-    if (login) {
-      disconnect()
-      void connect(provider, next)
-    } else {
-      credentials.current++
-      setAddress(next)
-      setError(false)
-    }
+    if (!accounts.includes(next) || next === address) return
+    void select(next)
   }
-  async function authenticate() {
-    if (!client || busy || !address || login) return
-    const run = ++credentials.current
-    setBusy(true)
-    setError(false)
-    try {
-      const next = await client.login(address)
-      if (run !== credentials.current) return
-      if (next.expires > Date.now()) {
-        setLogin(next)
-        return true
-      }
-      disconnect()
-    } catch {
-      if (run === credentials.current) setError(true)
-    } finally {
-      if (run === credentials.current) setBusy(false)
-    }
-  }
-  return {
-    accounts,
-    address,
-    provider,
-    choose,
-    login,
-    busy,
-    error,
-    connect,
-    authenticate,
-    disconnect,
-  }
+  return { accounts, address, provider, choose, selection, busy, error, connect, disconnect }
 }
 export type WalletSession = ReturnType<typeof useWallet>

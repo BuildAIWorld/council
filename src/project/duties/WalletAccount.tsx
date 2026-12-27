@@ -1,6 +1,6 @@
-import { ShieldCheck, LogOut, ArrowUpRight } from 'lucide-react'
+import { LogOut, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { address as vara, permissions, type Receipt } from '@myaiworld/vara/council'
+import { address as vara, type Receipt } from '@myaiworld/vara/council'
 import type { WalletSession } from '../session/useWallet'
 import type { View } from '../session/view'
 import { AccountId } from '../ui/Facts'
@@ -18,11 +18,9 @@ type AccountProps = {
 
 export function WalletAccount({ wallet, view, close, references }: AccountProps) {
   const { l, client, m, params } = view
-  const { login, address, accounts, busy, error } = wallet
+  const { address, accounts, busy, error } = wallet
   const providers = address ? [] : client.extensions()
-  const candidate = address ? permissions(view, login?.address ?? address) : undefined
-  // A match here is for display only. Never pass it into the editor or signing session.
-  const roles = candidate?.reason === 'NO_ACCOUNT' ? undefined : candidate
+  const roles = view.permissions
   return (
     <div className="wallet-account" aria-busy={busy}>
       {!address ? (
@@ -66,16 +64,6 @@ export function WalletAccount({ wallet, view, close, references }: AccountProps)
             )}
             <AccountId value={address} l={l} full />
           </div>
-          {login ? (
-            <p className="wallet-session">
-              <ShieldCheck size={16} />
-              {l('session')} {new Date(login.expires).toLocaleTimeString(view.locale)}
-            </p>
-          ) : (
-            <p className="wallet-session">
-              {l('viewOnly')} · {roles ? l('my') : l('addressPending')}
-            </p>
-          )}
           {roles ? (
             <>
               <div className="wallet-roles">
@@ -113,23 +101,7 @@ export function WalletAccount({ wallet, view, close, references }: AccountProps)
               {l('offices')} →
             </Link>
           )}
-          {!login && (
-            <>
-              <p>{l('verifyHint')}</p>
-              <button
-                className="verify-address"
-                type="button"
-                disabled={busy}
-                onClick={async () => {
-                  if ((await wallet.authenticate()) && params.has('duties')) close()
-                }}
-              >
-                <ShieldCheck size={17} />
-                {l('login')}
-              </button>
-            </>
-          )}
-          {login && !params.has('duties') && (
+          {roles && !params.has('duties') && (
             <Link className="record" onClick={close} to={position(view, { duties: 1 })}>
               {l('my')} <ArrowUpRight size={16} />
             </Link>
@@ -137,7 +109,7 @@ export function WalletAccount({ wallet, view, close, references }: AccountProps)
         </>
       )}
       {busy && <p role="status">{l('walletPending')}</p>}
-      {error && <p role="alert">{l('walletError')}</p>}
+      {error && <p role="alert">{l(address ? 'addressPending' : 'walletError')}</p>}
       {!!references.length && (
         <details>
           <summary>{l('recent')}</summary>

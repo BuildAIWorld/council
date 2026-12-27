@@ -9,6 +9,8 @@ export type View = {
   refresh?: () => void
   locale: Locale
   viewer?: string
+  disconnected?: boolean
+  paused?: boolean
   writable: boolean
   m: ManagementCopy
   permissions?: ReturnType<typeof permissions>

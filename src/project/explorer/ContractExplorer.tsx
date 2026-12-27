@@ -57,7 +57,8 @@ function Entries({ view, locale, row }: Detail) {
             !task ||
             !label ||
             reason ||
-            (view.permissions && !view.permissions.actions.includes(task))
+            !view.writable ||
+            !view.permissions?.actions.includes(task)
           )
             return (
               <span key={action}>

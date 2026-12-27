@@ -14,6 +14,7 @@ const refreshInterval = 12_000
 export function useSnapshot(target: Target, at: string | null) {
   const [auto, setAuto] = useState(true)
   const connection = useRef<Awaited<ReturnType<typeof connect>> | null>(null)
+  const lastVerified = useRef<typeof connection.current>(null)
   const [epoch, setEpoch] = useState(0)
   useEffect(
     () => () => {
@@ -50,7 +51,9 @@ export function useSnapshot(target: Target, at: string | null) {
         else stopped.addEventListener('abort', () => reject(stopped.reason), { once: true })
       })
       try {
-        return await Promise.race([read(), interrupted])
+        const snapshot = await Promise.race([read(), interrupted])
+        lastVerified.current = connection.current
+        return snapshot
       } catch (e) {
         if (client && client === connection.current && !signal.aborted) {
           client.close()
@@ -66,5 +69,12 @@ export function useSnapshot(target: Target, at: string | null) {
     refetchOnWindowFocus: auto && at === null,
     refetchOnReconnect: auto && at === null,
   })
-  return { query, auto, setAuto, client: connection.current, epoch }
+  return {
+    query,
+    auto,
+    setAuto,
+    client: connection.current,
+    lastVerified: lastVerified.current,
+    epoch,
+  }
 }

@@ -1,50 +1,33 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  CircleCheck,
-  Clock3,
-  History,
-  Pencil,
-  ChevronRight,
-  Search,
-  LockKeyhole,
-} from 'lucide-react'
+import { Pencil, Search, Clock3, ArrowRight } from 'lucide-react'
 import type { View } from '../session/view'
+import { recordState } from '../ui/Facts'
 import { position } from '../ui/navigation'
 import { fields } from './parameters'
-import { RuleAudit } from './Rules'
-import { LimitPanel } from './Limits'
+import { RuleHistory } from './RuleHistory'
+import { ChangeDetails, Progress, formatValue } from './RuleComparison'
+import {
+  actionFor,
+  changeRows,
+  current,
+  groups,
+  initialGroup,
+  pending,
+  problem,
+  title,
+  states,
+  useChange,
+  type Group,
+  type Change,
+} from './ruleChanges'
 import { RuleStatus } from './RuleStatus'
 import { blockedReason, parameters, type RuleAction } from './ruleFields'
 
-function EditLink({
-  view,
-  action,
-  field,
-  reason,
-}: {
-  view: View
-  action: RuleAction
-  field?: string
-  reason: string
-}) {
-  const { l, m, permissions } = view
-  if (reason)
-    return field ? (
-      <span title={reason} aria-label={reason}>
-        <LockKeyhole size={15} />
-      </span>
-    ) : (
-      <span className="lock-reason">{reason}</span>
-    )
+function EditLink({ view, action, field }: { view: View; action: RuleAction; field?: string }) {
+  const { l, m } = view
   const label = field && parameters(view, action).find((f) => f.name === field)?.label
-  const text = field
-    ? l('modify')
-    : !permissions
-      ? l('conditions')
-      : action === 'proposeLimits'
-        ? m(action)
-        : l('modify') + ' ' + l(action === 'scheduleRules' ? 'feeTime' : 'runLimits')
+  const text = field ? l('modify') : action === 'proposeLimits' ? m(action) : l('batchEdit')
   return (
     <Link
       aria-label={label ? l('modify') + ' · ' + label : undefined}
@@ -57,151 +40,261 @@ function EditLink({
     </Link>
   )
 }
-function Family({ view, action, open }: { view: View; action: RuleAction; open: () => void }) {
-  const { l, s, tracking } = view
-  const rules = action === 'scheduleRules'
-  const base = rules ? s.rules.version : s.limits?.current.version
-  const next = s.limits?.next
-  const start = rules ? s.rules.next : next?.start
-  const reason = blockedReason(view, action)
-  const track = rules ? tracking?.rules : tracking?.limits
-  const changed = fields.filter(
-    ([name]) => !rules && next && next.values[name] !== s.limits?.current.values[name],
+type Props = { view: View; group: Group }
+
+function ParameterTable({
+  view,
+  group,
+  change,
+  query,
+  editable,
+}: Props & {
+  change?: Change
+  query: string
+  editable: boolean
+}) {
+  const { l, s } = view
+  const action = actionFor(view, group)
+  const future = !!pending(view, group)
+  const comparing = !!change && (future || !!change.before)
+  const rows = changeRows(view, group, change).filter(({ field }) =>
+    (field.label + ' ' + field.unit + (field.kind === 'burn' ? ' bps' : ''))
+      .toLocaleLowerCase()
+      .includes(query),
   )
-  const target = changed[0]
-  const remaining = start ? Math.max(0, start - s.gear) : 0
-  return (
-    <article className="family">
-      <div className="family-line">
-        <h2>
-          {l(rules ? 'feeTime' : 'runLimits')}{' '}
-          <small>
-            {' '}
-            {base ? 'v' + base : '—'}
-            {start && base ? ' → v' + (base + 1) : ''}
-          </small>
-        </h2>
-        {start ? (
-          <span className="scheduled">
-            <Clock3 size={15} />
-            {l('waitingLimits')}
-          </span>
-        ) : !reason && view.permissions ? (
-          <span className="editable">
-            <CircleCheck size={15} />
-            {l('availableNow')}
-          </span>
-        ) : null}
-      </div>
-      <div>
-        {target && next ? (
-          <>
-            {l(target[1])}{' '}
-            <b>
-              {s.limits?.current.values[target[0]]} → {next.values[target[0]]}
-            </b>{' '}
-            {changed.length > 1 ? ' +' + (changed.length - 1) : ''} ·{' '}
-          </>
-        ) : null}
-        {start ? (
-          <strong className="time-left">
-            {remaining ? l('remaining') + ' ' + remaining : l('checkActive')}
-          </strong>
-        ) : rules ? (
-          l('feeItems')
-        ) : s.limits ? (
-          <>
-            {l('participants')} {s.limits.playersUsed}/{s.limits.round.values.players} ·{' '}
-            {l('freeEntries')} {s.limits.remaining}
-          </>
-        ) : (
-          l('unverified')
-        )}
-      </div>
-      {!!start && !rules && next && start > next.scheduled && (
-        <progress
-          aria-label={l('viewProgress')}
-          value={Math.max(0, s.gear - next.scheduled)}
-          max={start - next.scheduled}
-        />
-      )}
-      <div className="family-line">
-        <small>
-          {start ? 'Gear ' + start + ' · ' + l('untilActive') : base ? l('noSchedule') : ''}
-        </small>
-        {start ? (
-          <button className="secondary" onClick={open}>
-            {l('viewProgress')}
-            <ChevronRight size={16} />
-          </button>
-        ) : (
-          <EditLink view={view} action={action} reason={reason} />
-        )}
-      </div>
-      {track && (
-        <>
-          <RuleStatus view={view} track={track} />
-          {!start && (
-            <button className="secondary" onClick={open}>
-              {l('checkTarget')}
-            </button>
+  if (!rows.length) return <p className="no-results">{l('empty')}</p>
+  const diff = !!change?.before && !!change.after
+  const kept = rows.filter((r) => !r.changed)
+  function row({ field, before, after, changed }: (typeof rows)[number]) {
+    const { name, unit, value, label } = field
+    const key = fields.find(([k]) => k === name)?.[0]
+    const locked =
+      group === 'limits' &&
+      s.limits &&
+      key &&
+      (key === 'survey' || key === 'players' || key === 'entries') &&
+      s.limits.round.values[key] !== s.limits.current.values[key]
+        ? s.limits.round.values[key]
+        : undefined
+    const left = future ? value : before
+    const right = comparing ? after : value
+    return (
+      <div key={name} className="parameter-row" data-field={name} data-changed={changed}>
+        <div>
+          <strong>{label}</strong>
+          {field.max != null && (
+            <small>
+              {l('ceiling')} {field.max} {unit}
+              {locked != null && (
+                <em>
+                  {' '}
+                  · {l('roundStillUses')} {locked} {unit}
+                </em>
+              )}
+            </small>
           )}
+        </div>
+        {comparing && (
+          <>
+            <span>{formatValue(view, left, unit)}</span>
+            <span aria-hidden>→</span>
+          </>
+        )}
+        <b>{formatValue(view, right, unit)}</b>
+        {editable && <EditLink view={view} action={action} field={name} />}
+      </div>
+    )
+  }
+  const sections = ['prices', 'burnRates', 'timeRules'] as const
+  return (
+    <div className="parameter-group" data-compare={comparing} data-editable={editable}>
+      <div className="parameter-row column-labels">
+        <span>{l('parameter')}</span>
+        {comparing && (
+          <>
+            <span>{l(future ? 'inForce' : 'beforeChange')}</span>
+            <ArrowRight size={16} />
+          </>
+        )}
+        <span>{l(comparing && future ? 'waitingLimits' : 'inForce')}</span>
+        {editable && <span>{l('action')}</span>}
+      </div>
+      {diff ? (
+        <>
+          {rows.filter((r) => r.changed).map(row)}
+          {query
+            ? kept.map(row)
+            : !!kept.length && (
+                <details className="unchanged">
+                  <summary>
+                    {l('unchangedRows')} · {kept.length}
+                  </summary>
+                  {kept.map(row)}
+                </details>
+              )}
         </>
+      ) : group === 'limits' ? (
+        rows.map(row)
+      ) : (
+        (['price', 'burn', 'count'] as const).map((kind, i) => {
+          const part = rows.filter((r) => r.field.kind === kind)
+          return part.length ? (
+            <section key={kind}>
+              <h3>{l(sections[i]!)}</h3>
+              {part.map(row)}
+            </section>
+          ) : null
+        })
       )}
-    </article>
+    </div>
+  )
+}
+
+function Speech({ view, change }: { view: View; change?: Change }) {
+  const { s, l, m } = view
+  const actual = s.rules.actualSpeech
+  const target = change?.comparison?.target
+  const different = actual?.some((v, i) => v !== s.rules.windows?.[i + 3])
+  if (actual && !different) return null
+  const early = change?.state === 'waiting' && actual?.every((v, i) => v === target?.windows[i + 3])
+  return (
+    <div className="speech-note">
+      <b>{l(!actual ? 'currentSpeech' : early ? 'earlySpeech' : 'differs')}</b>
+      {actual
+        ? ' · ' +
+          m('cooldown') +
+          ' ' +
+          actual[0] +
+          ' Gear · ' +
+          m('proof') +
+          ' ' +
+          actual[1] +
+          ' Gear'
+        : ' · ' + l('unknownValue')}
+    </div>
   )
 }
 
 export function RuleWorkspace({ view }: { view: View }) {
-  const { l, s, m } = view
-  const [section, setSection] = useState(0)
+  const { s, l, params } = view
+  const requested = groups.find((g) => g === params.get('group'))
+  const [selected, select] = useState<Group | undefined>(requested)
   const [filter, setFilter] = useState('')
-  const [history, setHistory] = useState(false)
-  const [historyTarget, setHistoryTarget] = useState<{ name: 'rules' | 'limits' | null }>({
-    name: null,
-  })
-  const target = historyTarget.name
-  const area = useRef<HTMLDivElement>(null)
-  const limits = s.limits
-  const action: RuleAction = s.governance?.stage === 1 ? 'scheduleLimits' : 'proposeLimits'
-  const groups = ['runLimits', 'feeSplit', 'timeRules'] as const
-  const fees = parameters(view, 'scheduleRules')
-  const lists = [parameters(view, action), fees.slice(0, 5), fees.slice(10)]
-  const query = filter.trim().toLocaleLowerCase()
-  function reveal(name: 'rules' | 'limits' | null = null) {
-    setHistoryTarget({ name })
-    setHistory(true)
-  }
+  const [last, setLast] = useState<Partial<Record<Group, number>>>({})
+  const nextLimits = s.limits?.next?.version
+  const nextFees = s.rules.next ? s.rules.version + 1 : undefined
+  const inconsistent = s.capabilities?.reason === 'WORLD_RULES'
   useEffect(() => {
-    if (!history || !area.current) return
-    const focus = target === 'rules' ? area.current.lastElementChild : area.current
-    area.current.focus({ preventScroll: true })
-    focus?.scrollIntoView({ block: 'start' })
-  }, [history, historyTarget])
-
-  const selected = view.tracking?.rules?.preview.intent?.rules
+    select(requested)
+    setFilter('')
+  }, [requested])
+  // Remember publicly observed targets, independently of which account sent a transaction.
+  useEffect(() => {
+    if (nextLimits || nextFees)
+      setLast((old) => ({
+        limits: nextLimits ?? old.limits,
+        rules: nextFees ?? old.rules,
+      }))
+  }, [nextLimits, nextFees])
+  const limits = useChange(
+    view,
+    'limits',
+    nextLimits ?? (last.limits === s.limits?.current.version ? last.limits : undefined),
+  )
+  const fees = useChange(
+    view,
+    'rules',
+    nextFees ?? (inconsistent || last.rules === s.rules.version ? s.rules.version : undefined),
+  )
+  const group = selected ?? initialGroup(view, fees.change)
+  useEffect(() => {
+    if (!selected && pending(view, group) && fees.change?.state !== 'loading') select(group)
+  }, [selected, group, nextLimits, nextFees, fees.change?.state])
+  const { change, retry } = group === 'rules' ? fees : limits
+  const track = view.tracking?.[group]
+  const action = actionFor(view, group)
+  const reason = blockedReason(view, action)
+  const editable = !reason && !problem(change) && !view.disconnected
+  const version = current(view, group)
+  const future = pending(view, group)
+  const showLast =
+    !view.disconnected && version && version > 1 && !future && !(group === 'rules' && inconsistent)
+  const status = view.disconnected
+    ? 'lost'
+    : params.has('at')
+      ? 'pinned'
+      : view.paused
+        ? 'paused'
+        : undefined
   return (
-    <>
-      <div className="families" data-section={section === 0 ? 'limits' : 'rules'}>
-        <Family action={action} view={view} open={() => reveal('limits')} />
-        <Family action="scheduleRules" view={view} open={() => reveal('rules')} />
+    <article className="rule-workspace">
+      <div className="rule-tools">
+        <h2>{l('rulesTab')}</h2>
+        {!view.disconnected && <RuleHistory view={view} group={group} />}
       </div>
-      <article className="parameter-list">
-        <div className="rule-tools">
-          <div className="group-picks">
-            {groups.map((key, i) => (
-              <button
-                key={key}
-                aria-pressed={!query && section === i}
-                onClick={() => {
-                  setFilter('')
-                  setSection(i)
-                }}
-              >
-                {l(key)}
-              </button>
-            ))}
+      <div className="group-picks">
+        {groups.map((key) => {
+          const start = pending(view, key)
+          const left = start == null ? null : Math.max(0, start - s.gear)
+          const info = key === 'limits' ? limits.change : fees.change
+          const id = current(view, key)
+          return (
+            <button
+              key={key}
+              aria-pressed={group === key}
+              onClick={() => {
+                select(key)
+                setFilter('')
+              }}
+            >
+              {l(title(key))} <small>{id ? 'v' + id : '—'}</small>
+              {problem(info) || (key === 'rules' && inconsistent) || !id ? (
+                <small className="alert-label">
+                  {l(info && problem(info) ? states[info.state] : 'unknownValue')}
+                </small>
+              ) : (
+                left != null && (
+                  <small className="waiting-badge">
+                    <Clock3 size={14} />
+                    {left ? l('remaining') + ' ' + left : l('checkActive')}
+                  </small>
+                )
+              )}
+            </button>
+          )
+        })}
+      </div>
+      <div className="parameter-list" key={group}>
+        {status && (
+          <div className="progress-line rule-meta snapshot-state">
+            <span>
+              {l(status)} · Gear {s.gear}
+            </span>
+            <button className="secondary" onClick={retry}>
+              {l('refresh')}
+            </button>
           </div>
+        )}
+        {group === 'limits' &&
+          !future &&
+          s.governance?.motions?.map((motion) => {
+            if (!motion.limits || motion.limits.parent !== version) return null
+            const status = recordState(motion, s.gear, s.governance?.delivery)
+            if (status === 'expired' || status === 'canceled') return null
+            return (
+              <Link
+                key={motion.id}
+                className="progress-line snapshot-state"
+                to={view.link(2, { id: motion.id })}
+              >
+                {l('motions')} #{motion.id} · {l(status === 'executed' ? 'dispatch' : status)} →
+              </Link>
+            )
+          })}
+        {track && !future && <RuleStatus view={view} track={track} />}
+        {change && <Progress view={view} group={group} change={change} retry={retry} />}
+        {group === 'rules' && <Speech view={view} change={change} />}
+        <div className="parameter-tools">
           <label className="rule-search">
             <Search size={16} />
             <input
@@ -212,107 +305,36 @@ export function RuleWorkspace({ view }: { view: View }) {
               onChange={(e) => setFilter(e.target.value)}
             />
           </label>
-          <button
-            className="secondary"
-            aria-expanded={history}
-            onClick={() => (history ? setHistory(false) : reveal())}
-          >
-            <History size={16} />
-            {l('ruleHistory')}
-          </button>
+          {showLast && (
+            <button
+              className="secondary last-change"
+              onClick={() => setLast((old) => ({ ...old, [group]: change ? undefined : version }))}
+            >
+              {l(change ? 'allParameters' : 'lastChange')}
+            </button>
+          )}
+          {editable ? (
+            <EditLink view={view} action={action} />
+          ) : (
+            !future && view.permissions && !problem(change) && <small>{reason}</small>
+          )}
         </div>
-        {lists.map((list, i) => {
-          if (!query && section !== i) return null
-          const rows = list.filter((p) =>
-            (p.label + ' ' + p.unit + (i === 1 ? ' bps % ' + m('burn') : ''))
-              .toLocaleLowerCase()
-              .includes(query),
-          )
-          if (!rows.length) return null
-          const family = i === 0 ? action : 'scheduleRules'
-          const reason = blockedReason(view, family)
-          return (
-            <section key={i} className="parameter-group">
-              {query && <h3>{l(groups[i]!)}</h3>}
-              <div className="parameter-row column-labels">
-                <span>{l(groups[i]!)}</span>
-                <span>{l('currentValue')}</span>
-                <span>{i === 0 ? l('waitingLimits') : i === 2 ? l('actual') : m('burn')}</span>
-                <span>{l('action')}</span>
-              </div>
-              {rows.map((p) => {
-                const name = p.name as keyof NonNullable<typeof limits>['hard']
-                const locked = i === 0 && ['survey', 'entries', 'players'].includes(p.name)
-                const speech = p.name === 'proof' ? 1 : p.name === 'cooldown' ? 0 : undefined
-                const actual = speech === undefined ? undefined : s.rules.actualSpeech?.[speech]
-                const pending = i === 0 ? limits?.next?.values[name] : undefined
-                const burn = i === 1 ? fees[list.indexOf(p) + 5] : undefined
-                const rate = burn?.value ? burn.value + '%' : l('unverified')
-                return (
-                  <div key={p.name} className="parameter-row">
-                    <div>
-                      <strong>{p.label}</strong>
-                      {i === 0 && limits && (
-                        <small>
-                          {l('ceiling')} {p.max}
-                          {locked
-                            ? ' · ' + l('openedLimits') + ' ' + limits.round.values[name]
-                            : ''}
-                        </small>
-                      )}
-                    </div>
-                    <b>{p.value !== '' ? p.value + ' ' + p.unit : l('unverified')}</b>
-                    {burn && !reason ? (
-                      <Link
-                        className="edit-link rate"
-                        aria-label={l('modify') + ' · ' + burn.label}
-                        state={{ field: burn.name, fromRules: true }}
-                        to={position(view, { duties: 1, action: family })}
-                      >
-                        {rate}
-                        <Pencil size={13} />
-                      </Link>
-                    ) : (
-                      <span>
-                        {burn
-                          ? rate
-                          : pending !== undefined
-                            ? pending + ' ' + p.unit
-                            : speech !== undefined
-                              ? (actual ?? l('unverified'))
-                              : '—'}
-                      </span>
-                    )}
-                    <EditLink view={view} action={family} field={p.name} reason={reason} />
-                  </div>
-                )
-              })}
-              {i === 0 && <p>{l('limitNote')}</p>}
-              {i === 2 && (
-                <p>
-                  {s.rules.actualSpeech &&
-                    s.rules.windows &&
-                    s.rules.actualSpeech.some((v, j) => s.rules.windows?.[j + 3] !== v) && (
-                      <strong>{l('differs')} · </strong>
-                    )}
-                  {m('ruleNote')}
-                </p>
-              )}
-            </section>
-          )
-        })}
-        <p className="no-results">{l('empty')}</p>
-      </article>
-      {history && (
-        <div className="columns rule-history" ref={area} tabIndex={-1}>
-          <LimitPanel view={view} />
-          <RuleAudit
-            key={target ?? 'both'}
+        {!version ? (
+          <p role="alert">{l('unverified')}</p>
+        ) : (
+          <ParameterTable
             view={view}
-            target={s.rules.next ? s.rules.version + 1 : selected ? selected.parent + 1 : undefined}
+            group={group}
+            change={change}
+            editable={editable}
+            query={filter.trim().toLocaleLowerCase()}
           />
-        </div>
-      )}
-    </>
+        )}
+        {track && !!future && <RuleStatus view={view} track={track} />}
+        {!view.disconnected && change && (
+          <ChangeDetails view={view} change={change} group={group} />
+        )}
+      </div>
+    </article>
   )
 }

@@ -104,7 +104,7 @@ export function blockedReason(view: View, action: RuleAction) {
     !s.governance ||
     s.governance.missing.length ||
     (rules
-      ? !s.capabilities?.scheduleRules
+      ? !s.capabilities?.scheduleRules || !s.rules.notice || s.rules.next !== null
       : !s.limits || !s.limitNotice || (action === 'proposeLimits' && !s.governance.voting)) ||
     parameters(view, action).some((p) => !validField(p, p.value))
   )
@@ -119,7 +119,8 @@ export function blockedReason(view: View, action: RuleAction) {
       : previous?.limits?.parent === s.limits?.current.version)
   )
     return l('unsure')
-  if (permissions && !permissions.actions.includes(action))
+  if (!permissions) return l('walletHint')
+  if (!permissions.actions.includes(action))
     return action === 'proposeLimits' ? l('unavailableAction') : m('requires') + ' G1'
   return ''
 }
