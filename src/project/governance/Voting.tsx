@@ -2,7 +2,7 @@ import { Actions } from '../duties/Actions'
 import { VoterLookup } from './VoterLookup'
 import { votingTerms } from '@myaiworld/vara/council'
 import type { View } from '@/project/session/view'
-import { PublicId } from '@/project/ui/Facts'
+import { AccountId } from '@/project/ui/Facts'
 export function Voting({ view }: { view: View }) {
   const { s, l, pin } = view
   const g = s.governance
@@ -43,7 +43,7 @@ export function Voting({ view }: { view: View }) {
             <strong>
               #{vote.token} · v{vote.version}
             </strong>
-            <PublicId value={vote.wallet} l={l} />
+            <AccountId value={vote.wallet} l={l} />
             <span>Gear {vote.at}</span>
           </div>
         ))}

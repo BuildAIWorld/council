@@ -11,6 +11,10 @@ import { translator } from '../src/project/dashboardCopy'
 import type { View } from '../src/project/session/view'
 import type { Preview } from '@myaiworld/vara/council'
 
+const techId = '0x' + '01'.repeat(32)
+const leaderId = '0x' + '02'.repeat(32)
+const treasurerId = '0x' + '03'.repeat(32)
+
 function fixture(locale: Locale) {
   return {
     l: translator(locale),
@@ -18,7 +22,7 @@ function fixture(locale: Locale) {
     s: {
       capabilities: { management: true, scheduleRules: true },
       gear: 8,
-      vault: { finance: 'treasurer', available: '1' },
+      vault: { finance: treasurerId, available: '1' },
       rules: {
         version: 2,
         explore: '',
@@ -35,8 +39,8 @@ function fixture(locale: Locale) {
         stage: 1,
         delivery: 0,
         offices: [
-          { role: 1, holder: 'tech' },
-          { role: 2, holder: 'leader' },
+          { role: 1, holder: techId },
+          { role: 2, holder: leaderId },
         ],
       },
     },
@@ -45,18 +49,18 @@ function fixture(locale: Locale) {
 test('vault, governance and stake permissions remain distinct across deployed profiles', () => {
   const view = fixture('en')
   const actions = (who: string) => permissions(view, who).actions
-  assert.ok(actions('leader').includes('scheduleRules'))
-  assert.ok(actions('leader').includes('cancelBurn'))
-  assert.ok(!actions('leader').includes('confirmBurn'))
-  assert.ok(actions('treasurer').includes('spend'))
-  assert.ok(!actions('treasurer').includes('scheduleBurn'))
-  assert.ok(actions('tech').includes('transferReview'))
+  assert.ok(actions(leaderId).includes('scheduleRules'))
+  assert.ok(actions(leaderId).includes('cancelBurn'))
+  assert.ok(!actions(leaderId).includes('confirmBurn'))
+  assert.ok(actions(treasurerId).includes('spend'))
+  assert.ok(!actions(treasurerId).includes('scheduleBurn'))
+  assert.ok(actions(techId).includes('transferReview'))
   delete view.s.vault
-  assert.ok(!actions('treasurer').includes('deposit'))
-  assert.ok(actions('treasurer').includes('lockStake'))
-  assert.ok(actions('treasurer').includes('voteStage'))
+  assert.ok(!actions(treasurerId).includes('deposit'))
+  assert.ok(actions(treasurerId).includes('lockStake'))
+  assert.ok(actions(treasurerId).includes('voteStage'))
   view.pin.root.charter!.committee = ['0x' + '00'.repeat(32), '0x' + '00'.repeat(32)]
-  assert.ok(!actions('treasurer').includes('voteStage'))
+  assert.ok(!actions(treasurerId).includes('voteStage'))
 })
 test('all five locales show each proposed rule and distinguish unavailable prior values from zero', () => {
   const form = new FormData()

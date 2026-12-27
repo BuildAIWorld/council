@@ -1,12 +1,30 @@
-import { motionKind } from '@myaiworld/vara/council'
-import { Check, Copy } from 'lucide-react'
+import { address, motionKind } from '@myaiworld/vara/council'
+import { Check, ChevronDown, Copy } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import type { Motion, Change } from '@myaiworld/vara/council'
 import type { Translate } from '@/project/dashboardCopy'
 import type { View } from '@/project/session/view'
-export function PublicId({ value, l }: { value: string; l: Translate }) {
-  const [state, setState] = useState<'copyId' | 'copiedId' | 'error'>('copyId')
+
+type Identifier = { value: string; l: Translate }
+
+export function PublicId({ value, l }: Identifier) {
+  const label = value.length <= 24 ? value : value.slice(0, 10) + '…' + value.slice(-8)
+  return <CopyId key={value} value={value} label={label} l={l} />
+}
+
+// A hash can have the same shape as a wallet. Call only for known account fields.
+export function AccountId({ value, l, full = false }: Identifier & { full?: boolean }) {
+  if (!address.isValid(value)) return <span>{value || '—'}</span>
+  const hex = address.toHex(value)
+  if (/^0x0+$/.test(hex)) return <span>{l('vacantAccount')}</span>
+  const vara = address.toSS58(hex)
+  return <CopyId key={hex} value={vara} label={full ? vara : address.shorten(hex)} hex={hex} l={l} />
+}
+
+function CopyId({ value, label, hex, l }: Identifier & { label: string; hex?: string }) {
+  const [state, setState] = useState<'copiedId' | 'error'>()
   const [expanded, setExpanded] = useState(false)
+  const copy = l(state ?? (hex ? 'copyAccount' : 'copyId'))
   return (
     <span className="public-id">
       <button
@@ -16,12 +34,16 @@ export function PublicId({ value, l }: { value: string; l: Translate }) {
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
-        {expanded || value.length <= 24 ? value : value.slice(0, 10) + '…' + value.slice(-8)}
+        <span dir="ltr">
+          {expanded ? value : label}
+          {expanded && hex && <small className="account-hex">Hex · {hex}</small>}
+        </span>
+        {hex && <ChevronDown aria-hidden className="account-expand" size={14} />}
       </button>
       <button
         type="button"
-        aria-label={l(state)}
-        title={l(state)}
+        aria-label={copy}
+        title={copy}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(value)
@@ -30,7 +52,7 @@ export function PublicId({ value, l }: { value: string; l: Translate }) {
             setState('error')
           }
         }}
-        onBlur={() => setState('copyId')}
+        onBlur={() => setState(undefined)}
       >
         {state === 'copiedId' ? <Check size={15} /> : <Copy size={15} />}
       </button>

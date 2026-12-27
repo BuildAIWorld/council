@@ -16,9 +16,11 @@ const brand = 'My AI World Council'
 export function App() {
   const home = useMatch('/') !== null
   const project = useMatch('/project') !== null
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const section = projectSection(params)
   const [firstHome, setFirstHome] = useState(home)
+  const [chainSlot, setChainSlot] = useState<HTMLDivElement | null>(null)
+  const [walletSlot, setWalletSlot] = useState<HTMLDivElement | null>(null)
   const [canManage, setCanManage] = useState(false)
   useEffect(() => {
     if (!home) setFirstHome(false)
@@ -57,25 +59,16 @@ export function App() {
           {project && <ProjectNav t={t} section={section} />}
           <div className="tools">
             <Language {...language} />
+            {project && liveProject && <div ref={setChainSlot} className="chain-slot" />}
             {project && liveProject ? (
-              <button
-                className="wallet"
-                type="button"
-                aria-label={t.wallet}
-                title={t.wallet}
-                disabled={!canManage || params.has('at')}
-                aria-expanded={canManage && !params.has('at') && params.has('duties')}
-                onClick={() => {
-                  const next = new URLSearchParams(params)
-                  if (next.has('duties')) {
-                    for (const key of ['duties', 'action', 'role']) next.delete(key)
-                  } else next.set('duties', '1')
-                  setParams(next)
-                  window.scrollTo(0, 0)
-                }}
-              >
-                <Wallet aria-hidden="true" size={22} />
-              </button>
+              <>
+                <div ref={setWalletSlot} className="wallet-slot" />
+                {!canManage && (
+                  <button className="wallet" type="button" aria-label={t.wallet} disabled>
+                    <Wallet aria-hidden="true" size={22} />
+                  </button>
+                )}
+              </>
             ) : (
               <>
                 <button
@@ -104,6 +97,8 @@ export function App() {
             path="/project"
             element={
               <ProjectCouncil
+                chainSlot={chainSlot}
+                walletSlot={walletSlot}
                 onManagement={setCanManage}
                 t={t}
                 locale={language.locale}

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { Copy } from '@/shared/i18n'
 import type { Receipt } from '@myaiworld/vara/council'
-import { Facts } from '@/project/ui/Facts'
+import { X } from 'lucide-react'
+import { WalletMenu } from '../ui/WalletMenu'
+import { WalletAccount } from './WalletAccount'
+import { position } from '../ui/navigation'
 import type { View } from '@/project/session/view'
 import { managed, managementCopy } from './managementCopy'
 
@@ -11,7 +14,13 @@ import { RulePanel } from './RulePanel'
 import { Workbench } from './Workbench'
 import type { WalletSession } from '../session/useWallet'
 import { taskName, requirement } from './tasks'
-type Props = { wallet: WalletSession; view: View; t: Copy; refresh: () => void }
+type Props = {
+  walletSlot?: HTMLElement | null
+  wallet: WalletSession
+  view: View
+  t: Copy
+  refresh: () => void
+}
 
 type Reference = Pick<Receipt, 'block' | 'tx'>
 function recent(key: string): Reference[] {
@@ -28,9 +37,14 @@ function recent(key: string): Reference[] {
   }
 }
 
-export function Duties({ wallet, view, t, refresh }: Props) {
-  const { client, l, params } = view
-  const { accounts, address, login, busy, error, setAddress, disconnect } = wallet
+export function Duties({ walletSlot, wallet, view, t, refresh }: Props) {
+  const { l, params } = view
+  const { login } = wallet
+  const { key: locationKey } = useLocation()
+  const [walletRoute, setWalletRoute] = useState<string>()
+  const walletOpen = walletRoute === locationKey
+  const setWalletOpen = (open: boolean) => setWalletRoute(open ? locationKey : undefined)
+  useEffect(() => setWalletRoute(undefined), [locationKey])
   const panel = useRef<HTMLElement>(null)
   const opened = params.has('duties')
   const action = taskName(params.get('action'))
@@ -53,101 +67,70 @@ export function Duties({ wallet, view, t, refresh }: Props) {
       /* in-memory only */
     }
   }
-  const providers = opened ? client.extensions() : []
+  const rule = opened && isRuleAction(action)
+  const account = (
+    <WalletAccount
+      view={view}
+      wallet={wallet}
+      references={references}
+      close={() => setWalletOpen(false)}
+    />
+  )
   const access = (
-    <>
-      {!isRuleAction(action) && <p>{l('onlyDev')}</p>}
-      {!login && (
+    <div className="wallet-access">
+      {condition && (
         <p>
-          {action && !isRuleAction(action) && (
-            <strong>{managed(action) ? m(action) : l(action)} · </strong>
-          )}
-          {condition && (
-            <>
-              {isRuleAction(action) && m('requires') + ' '}
-              {condition}
-              <br />
-            </>
-          )}
-          {l('access')}
+          {m('requires')} {condition}
         </p>
       )}
-      <div className="commands">
-        {!accounts.length &&
-          (providers.length ? (
-            providers.map((name) => (
-              <button key={name} disabled={busy} onClick={() => void wallet.connect(name)}>
-                {l('connect')} / {name}
-              </button>
-            ))
-          ) : (
-            <p>{l('install')}</p>
-          ))}
-        {!!accounts.length && (
-          <>
-            {!login && (
-              <>
-                <select
-                  className="wide"
-                  aria-label={t.wallet}
-                  value={address}
-                  disabled={busy}
-                  onChange={(e) => setAddress(e.target.value)}
-                >
-                  {accounts.map((a) => (
-                    <option key={a}>{a}</option>
-                  ))}
-                </select>
-                <button disabled={busy} onClick={() => void wallet.authenticate()}>
-                  {l('login')}
-                </button>
-              </>
-            )}
-            <button onClick={disconnect}>{l('logout')}</button>
-          </>
-        )}
-      </div>
-      {error && <p role="alert">{l('denied')}</p>}
-    </>
+      <button type="button" onClick={() => setWalletOpen(true)}>
+        {l('openWallet')}
+      </button>
+    </div>
   )
-  if (opened && isRuleAction(action))
-    return (
-      <RulePanel key={action} view={view} action={action} login={login} remember={remember}>
-        {access}
-      </RulePanel>
-    )
   return (
-    <article ref={panel} className="duties" tabIndex={-1} hidden={!opened}>
-      <h2>{l('my')}</h2>
-      {access}
-      {login && (
-        <>
-          <Facts
-            rows={[
-              [l('address'), login.address],
-              [l('session'), new Date(login.expires).toLocaleTimeString()],
-            ]}
-          />
-          <Workbench
-            m={m}
-            remember={remember}
-            key={login.address + ':' + params.toString()}
-            view={view}
-            login={login}
-            refresh={refresh}
-          />
-        </>
+    <>
+      <WalletMenu
+        slot={walletSlot}
+        wallet={wallet}
+        l={l}
+        label={t.wallet}
+        open={walletOpen && !rule}
+        setOpen={setWalletOpen}
+      >
+        {account}
+      </WalletMenu>
+      {rule ? (
+        <RulePanel key={action} view={view} action={action} login={login} remember={remember}>
+          {walletOpen ? account : access}
+        </RulePanel>
+      ) : (
+        opened && (
+          <article ref={panel} className="duties" tabIndex={-1}>
+            <div className="duty-head">
+              <h2>
+                {l('my')}
+                {action && ' · ' + (managed(action) ? m(action) : l(action))}
+              </h2>
+              <Link to={position(view, {})} aria-label={l('closeDuties')}>
+                <X size={19} />
+              </Link>
+            </div>
+            {login ? (
+              <Workbench
+                m={m}
+                remember={remember}
+                key={login.address + ':' + params.toString()}
+                view={view}
+                login={login}
+                refresh={refresh}
+              />
+            ) : (
+              access
+            )}
+          </article>
+        )
       )}
-      {references.length > 0 && (
-        <details>
-          <summary>{l('recent')}</summary>
-          {references.map(({ block, tx }) => (
-            <Link className="record" key={tx} to={view.link(0, { block, tx })}>
-              {tx}
-            </Link>
-          ))}
-        </details>
-      )}
-    </article>
+    </>
   )
 }

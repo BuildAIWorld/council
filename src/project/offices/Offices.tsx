@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { officeName } from '@myaiworld/vara/council'
 import { Landmark, ShieldCheck } from 'lucide-react'
-import { Facts, PublicId } from '../ui/Facts'
+import { Facts, AccountId } from '../ui/Facts'
 import { Control } from '../ui/Control'
 import type { View } from '../session/view'
 import { Actions } from '../duties/Actions'
@@ -41,7 +41,7 @@ export function Offices({ view }: { view: View }) {
                   {l('generation')} {row.epoch}
                 </small>
               </h2>
-              <PublicId value={row.holder} l={l} />
+              <AccountId value={row.holder} l={l} />
               {row.pending ? (
                 <Link className="record" to={link(1, { id: row.pending })}>
                   {l('history')} #{row.pending}
@@ -70,11 +70,11 @@ export function Offices({ view }: { view: View }) {
           <h2>{l('committee')}</h2>
           <Facts
             rows={[
-              [l('founder'), <PublicId key="founder" value={charter.founder} l={l} />],
+              [l('founder'), <AccountId key="founder" value={charter.founder} l={l} />],
               [
                 l('committee'),
                 roster.length
-                  ? roster.map((value) => <PublicId key={value} value={value} l={l} />)
+                  ? roster.map((value) => <AccountId key={value} value={value} l={l} />)
                   : l('vacant'),
               ],
               [
@@ -88,7 +88,7 @@ export function Offices({ view }: { view: View }) {
                     ) : (
                       l('unverified')
                     )}
-                    <PublicId key={nominee[0]} value={nominee[0]} l={l} /> Gear &lt; {nominee[1]}
+                    <AccountId key={nominee[0]} value={nominee[0]} l={l} /> Gear &lt; {nominee[1]}
                   </>
                 ) : g.voting ? (
                   l('empty')

@@ -1,19 +1,10 @@
 import './live.css'
-import { Facts } from './ui/Facts'
+import { createPortal } from 'react-dom'
+import { ChainMenu } from './ui/ChainMenu'
 import { useEffect, useState, useRef } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import {
-  RefreshCw,
-  ShieldCheck,
-  Globe2,
-  Landmark,
-  ScrollText,
-  Users,
-  Map,
-  MessagesSquare,
-  Wallet,
-} from 'lucide-react'
+import { Globe2, Landmark, ScrollText, Users, Map, MessagesSquare } from 'lucide-react'
 import type { Copy, Locale } from '@/shared/i18n'
 import { permissions } from '@myaiworld/vara/council'
 import { GuideHeading, GuideSearch } from '@/shared/PreviewGuide'
@@ -29,19 +20,35 @@ import { LandView } from '@/project/land/LandView'
 import { FinanceView } from '@/project/finance/FinanceView'
 import { Offices } from './offices/Offices'
 import { GovernanceView } from '@/project/governance/GovernanceView'
-import { Overview } from './overview/Overview'
+import { Overview, OverviewStatus } from './overview/Overview'
 import { useSnapshot } from './session/useSnapshot'
 import type { View } from './session/view'
 import type { Tracking } from './governance/RuleStatus'
 const sectionIcons = [Globe2, Users, ScrollText, Landmark, Map, MessagesSquare]
 
 type Target = NonNullable<typeof configured>
-type Props = { t: Copy; locale: Locale; section: number; onManagement: (enabled: boolean) => void }
+type Props = {
+  walletSlot?: HTMLElement | null
+  chainSlot?: HTMLElement | null
+  t: Copy
+  locale: Locale
+  section: number
+  onManagement: (enabled: boolean) => void
+}
 
-function Connected({ t, section, locale, target, onManagement }: { target: Target } & Props) {
+function Connected({
+  chainSlot,
+  walletSlot,
+  t,
+  section,
+  locale,
+  target,
+  onManagement,
+}: { target: Target } & Props) {
   const [params] = useSearchParams()
   const at = params.get('at')
-  const { query, auto, setAuto, client, epoch } = useSnapshot(target, at)
+  const session = useSnapshot(target, at)
+  const { query, auto, client, epoch } = session
   const l = translator(locale)
   function link(id: number, fields: Record<string, string | number> = {}) {
     const next = new URLSearchParams()
@@ -101,113 +108,55 @@ function Connected({ t, section, locale, target, onManagement }: { target: Targe
     else next.delete('at')
     return '/project?' + next
   }
-  const refreshOption = (
-    <label className="refresh-option">
-      <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-      {l('live')}
-    </label>
-  )
-  const dutyParams = new URLSearchParams(params)
-  if (params.has('duties')) {
-    for (const name of ['duties', 'action', 'role']) dutyParams.delete(name)
-  } else dutyParams.set('duties', '1')
   return (
     <section className="dashboard wrap">
+      {chainSlot &&
+        createPortal(
+          <ChainMenu
+            session={session}
+            target={target}
+            at={at}
+            snapshotLink={snapshotLink}
+            l={l}
+            locale={locale}
+            loading={t.loading}
+            refresh={refresh}
+          />,
+          chainSlot,
+        )}
       <div className="dashline">
         <div className="section-heading">
           <span className="section-seal">
-            <Icon size={25} />
+            <Icon size={22} />
           </span>
-          <div>
-            <small title={target.world} data-world={target.world}>
-              VARA {target.environment.toUpperCase()} · ABI {target.abi}
-            </small>
-            <h1 id="chapter" tabIndex={-1}>
-              {t.project.sections[section]![0]}
-            </h1>
-          </div>
-        </div>
-        <div className="commands" data-compact={!!view && at === null}>
+          <h1 id="chapter" tabIndex={-1}>
+            {t.project.sections[section]![0]}
+          </h1>
           {section === 2 && s?.governance && params.get('tab') === 'rules' && (
             <strong className="rule-stage">G{s.governance.stage}</strong>
           )}
-          {at !== null ? <Link to={snapshotLink()}>{l('latest')}</Link> : refreshOption}
-          <button type="button" onClick={refresh} disabled={query.isFetching}>
-            <RefreshCw size={16} />
-            {l('refresh')}
-          </button>
-          {canManage && (
-            <Link
-              className="duty-link"
-              aria-expanded={params.has('duties')}
-              to={'/project?' + dutyParams}
-            >
-              <Wallet size={17} />
-              {l('my')}
-            </Link>
-          )}
         </div>
+        {section === 0 && view && <OverviewStatus view={view} />}
       </div>
+      {at !== null && (
+        <p className="readonly-note">
+          {l('archived')} · <Link to={snapshotLink()}>{l('latest')}</Link>
+        </p>
+      )}
       {disconnected && <p role="alert">{at === null && auto ? l('offline') : l('old')}</p>}
       {!s && !disconnected && <p role="status">{t.loading}</p>}
-      {s && (
-        <div className="sync">
-          <div className="finality">
-            <span>
-              {!disconnected && <ShieldCheck size={17} />}
-              {l('final')}
-            </span>
-            <span>
-              {l('native')} {s.native}
-            </span>
-            <span>Gear {s.gear}</span>
-            {at !== null ? (
-              <strong>{l('archived')}</strong>
-            ) : (
-              <Link to={snapshotLink(s.hash)}>{l('pin')}</Link>
-            )}
-            <time>{new Date(query.dataUpdatedAt).toLocaleTimeString(locale)}</time>
-            <code title={s.hash}>
-              {s.hash.slice(0, 12)}…{s.hash.slice(-8)}
-            </code>
-          </div>
-          {view && (
-            <div className="source-details">
-              <details>
-                <summary>
-                  <span>{l('source')}</span>
-                  <span>
-                    {l('ruleMore')}
-                    {at === null && !auto ? ' · ' + l('live') + ' ✕' : ''}
-                  </span>
-                </summary>
-                {at === null && refreshOption}
-                <small className="sync-time">
-                  {l('source')} · {new Date(query.dataUpdatedAt).toLocaleTimeString(locale)}
-                </small>
-                <Facts
-                  rows={[
-                    [l('native'), s.native],
-                    ['Gear', s.gear],
-                    [l('world'), view.pin.root.origin],
-                    [l('registry'), view.pin.root.address],
-                    [l('residentProgram'), view.pin.birth],
-                    ['Vara', view.pin.network],
-                    ['ABI / Deployment', view.pin.abi + ' / ' + view.pin.deployment],
-                    [l('hash'), s.hash],
-                    ['RPC', client?.target.rpc],
-                  ]}
-                />
-              </details>
-            </div>
-          )}
-        </div>
-      )}
       {view && !view.s.capabilities?.management && (
         <p className="readonly-note">{l('readOnlyWorld')}</p>
       )}
       {view && canManage && (
-        <Duties wallet={wallet} key={epoch} view={view} t={t} refresh={refresh} />
+        <Duties
+          walletSlot={walletSlot}
+          wallet={wallet}
+          key={epoch}
+          view={view}
+          t={t}
+          refresh={refresh}
+        />
       )}
       {section === 5 && (
         <article>

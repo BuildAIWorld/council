@@ -13,6 +13,13 @@ import { translator } from '../src/project/dashboardCopy'
 import { managementCopy } from '../src/project/duties/managementCopy'
 import type { View } from '../src/project/session/view'
 
+const techId = '0x' + '01'.repeat(32)
+const leadId = '0x' + '02'.repeat(32)
+const visitorId = '0x' + '03'.repeat(32)
+const aId = '0x' + '04'.repeat(32)
+const bId = '0x' + '05'.repeat(32)
+const residentId = '0x' + '06'.repeat(32)
+
 const hard = { survey: 20, entries: 64, players: 8, buy: 1024, steps: 4096 }
 const current = { values: hard, version: 3, decision: '0x1234', scheduled: 2, start: 16 }
 const change = { parent: 3, start: 100, values: { survey: 12, entries: 32, players: 6, buy: 4, steps: 257 } }
@@ -20,7 +27,7 @@ function viewFor(locale: Locale) {
   return {
     l: translator(locale),
     client: {},
-    pin: { abi: 31, root: { charter: { committee: ['a', 'b'] } } },
+    pin: { abi: 31, root: { charter: { committee: [aId, bId] } } },
     s: {
       gear: 50,
       limitNotice: 12,
@@ -33,8 +40,8 @@ function viewFor(locale: Locale) {
         missing: [],
         changes: [],
         offices: [
-          { role: 1, holder: 'tech' },
-          { role: 2, holder: 'lead' },
+          { role: 1, holder: techId },
+          { role: 2, holder: leadId },
         ],
       },
       limits: {
@@ -53,19 +60,19 @@ function viewFor(locale: Locale) {
 test('only G1 leadership schedules directly, G2 and G3 propose and a pending version blocks both', () => {
   const v = viewFor('en')
   const roles = (who: string) => permissions(v, who)
-  assert.ok(roles('lead').actions.includes('scheduleLimits'))
-  assert.ok(!roles('tech').actions.includes('scheduleLimits'))
-  assert.ok(!roles('visitor').actions.includes('proposeLimits'))
+  assert.ok(roles(leadId).actions.includes('scheduleLimits'))
+  assert.ok(!roles(techId).actions.includes('scheduleLimits'))
+  assert.ok(!roles(visitorId).actions.includes('proposeLimits'))
   v.s.governance!.stage = 2
-  assert.ok(roles('a').actions.includes('proposeLimits'))
-  assert.ok(!roles('lead').actions.includes('scheduleLimits'))
+  assert.ok(roles(aId).actions.includes('proposeLimits'))
+  assert.ok(!roles(leadId).actions.includes('scheduleLimits'))
   v.s.governance!.stage = 3
-  assert.ok(roles('resident').voterSubmission)
-  assert.ok(roles('resident').actions.includes('proposeLimits'))
+  assert.ok(roles(residentId).voterSubmission)
+  assert.ok(roles(residentId).actions.includes('proposeLimits'))
   v.s.limits!.next = { ...current, version: 4 }
-  assert.ok(!roles('resident').actions.includes('proposeLimits'))
+  assert.ok(!roles(residentId).actions.includes('proposeLimits'))
   v.s.governance!.stage = 1
-  assert.ok(!roles('lead').actions.includes('scheduleLimits'))
+  assert.ok(!roles(leadId).actions.includes('scheduleLimits'))
 })
 
 test('typed inputs, ballot evidence and limit comparisons in all languages', () => {

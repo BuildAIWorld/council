@@ -63,7 +63,8 @@ export function useSnapshot(target: Target, at: string | null) {
     refetchInterval: auto && at === null ? refreshInterval : false,
     retry: at === null ? 1 : false,
     retryDelay: 1800,
-    refetchOnWindowFocus: at === null,
+    refetchOnWindowFocus: auto && at === null,
+    refetchOnReconnect: auto && at === null,
   })
   return { query, auto, setAuto, client: connection.current, epoch }
 }

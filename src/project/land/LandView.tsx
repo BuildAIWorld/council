@@ -3,7 +3,7 @@ import { Moon, Sun, Cloud } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import type { View } from '@/project/session/view'
-import { Facts, message } from '@/project/ui/Facts'
+import { AccountId, Facts, message } from '@/project/ui/Facts'
 export function Observation({
   view: { client, s, l, link },
   x,
@@ -196,16 +196,13 @@ export function LandView({ view }: { view: View }) {
               ]}
             />
             {data.round.entrants.map((a) => (
-              <Link
-                className="record"
-                key={a.wallet}
-                to={link(3, { payer: a.wallet, nonce: a.nonce })}
-              >
-                #{a.resident} {a.wallet}{' '}
-                <span>
-                  {l('order')} {a.nonce}
-                </span>
-              </Link>
+              <div className="record" key={a.wallet}>
+                #{a.resident}
+                <AccountId value={a.wallet} l={l} />
+                <Link to={link(3, { payer: a.wallet, nonce: a.nonce })}>
+                  {l('order')} {a.nonce} →
+                </Link>
+              </div>
             ))}
           </>
         ) : round === s.round && s.deadline ? (

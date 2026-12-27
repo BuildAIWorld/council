@@ -1,7 +1,8 @@
 import { groupFor, groupNames, groups as tasks, initialRecord } from './tasks'
+import { DutySummary, dutyNames } from './DutySummary'
 import { Review } from './Review'
 import { useState } from 'react'
-import { permissions, officeName } from '@myaiworld/vara/council'
+import { address, permissions, officeName } from '@myaiworld/vara/council'
 import { position } from '../ui/navigation'
 import { isRuleAction } from '../governance/ruleFields'
 import { Link, useNavigate } from 'react-router-dom'
@@ -28,7 +29,7 @@ export function Workbench({
   const { s, l, pin, params, link } = view
   const label = (name: Action) => (managed(name) ? m(name) : l(name))
   const roles = view.permissions ?? permissions(view, login.address)
-  const { tech, lead, finance, veto, actions } = roles
+  const { tech, lead, finance, actions } = roles
   const [selected, setSelected] = useState<Action | undefined>(() =>
     actions.find((name) => name === params.get('action')),
   )
@@ -69,37 +70,9 @@ export function Workbench({
   const native = payment || group || action === 'removeVeto'
   const announcement = action === 'withdraw' || action === 'reject'
   const groups = 'groups' in pin ? pin.groups : undefined
-  const duties = [
-    tech && l('technical'),
-    lead && 'G1',
-    finance && l('control'),
-    veto && l('veto'),
-    roles.elected && 'G2',
-    roles.vault && m('vault'),
-  ].filter((value): value is string => typeof value === 'string')
-  const { review, changes, financialPending } = roles
-  const pending = review.length + changes.length + financialPending
   return (
     <>
-      <h3>{duties.join(' / ') || l('guest')}</h3>
-      <p>
-        {l('pending')} {pending}
-      </p>
-      {financialPending > 0 && (
-        <Link className="record" to={link(3, { tab: 'proxy' })}>
-          {l('control')} · {financialPending}
-        </Link>
-      )}
-      {review.map((m) => (
-        <Link className="record" key={m.id} to={link(2, { id: m.id })}>
-          {l('motions')} #{m.id}
-        </Link>
-      ))}
-      {changes.map((c) => (
-        <Link className="record" key={c.id} to={link(1, { id: c.id })}>
-          {l('history')} #{c.id}
-        </Link>
-      ))}
+      <DutySummary view={view} roles={roles} />
       {g && s.capabilities?.management && (
         <p className="management-note">
           {roles.showSolo && m('solo')}{' '}
@@ -223,7 +196,7 @@ export function Workbench({
               <select disabled={busy} name="members" required>
                 {groups?.map((list, i) => (
                   <option key={i} value={i}>
-                    {list.map((x) => x.slice(0, 10)).join(' / ')}
+                    {list.map(address.shorten).join(' / ')}
                   </option>
                 ))}
               </select>
@@ -259,7 +232,7 @@ export function Workbench({
           <Review
             view={view}
             m={m}
-            duties={duties}
+            duties={dutyNames(view, roles)}
             preview={preview}
             active={!!active}
             busy={busy}

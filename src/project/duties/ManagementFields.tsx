@@ -1,4 +1,4 @@
-import { ledgerRole, ledgerOptions } from '@myaiworld/vara/council'
+import { address, ledgerRole, ledgerOptions } from '@myaiworld/vara/council'
 import type { Action } from '@myaiworld/vara/council'
 import type { ManagementCopy } from './managementCopy'
 import { initialRecord } from './tasks'
@@ -19,6 +19,7 @@ export function ManagementFields({
   busy,
   residentProposal,
 }: Props) {
+  const payer = params?.get('payer') ?? ''
   const resident = residentProposal || ['enrollVoter', 'voteStage', 'voteMotion'].includes(action)
   const number = (name: string, label: string, value?: number | string, decimal = false) => (
     <label key={name}>
@@ -57,7 +58,7 @@ export function ManagementFields({
             {l('payer')}
             <input
               name="payer"
-              defaultValue={params?.get('payer') ?? ''}
+              defaultValue={address.isValid(payer) ? address.toSS58(payer) : payer}
               required
               disabled={busy}
               autoComplete="off"

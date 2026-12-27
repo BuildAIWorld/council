@@ -3,7 +3,7 @@ import { motionKind } from '@myaiworld/vara/council'
 import type { Motion } from '@myaiworld/vara/council'
 import { MotionLimits } from './Limits'
 import type { View } from '@/project/session/view'
-import { Facts, motionName, PublicId } from '@/project/ui/Facts'
+import { AccountId, Facts, motionName, PublicId } from '@/project/ui/Facts'
 export function Approval({ view, m }: { view: View; m: Motion }) {
   const { l } = view
   const g = view.s.governance!
@@ -14,7 +14,8 @@ export function Approval({ view, m }: { view: View; m: Motion }) {
       : g.activated && g.activated < m.opened && (!g.stopped || g.stopped > m.opened)
         ? 'active'
         : 'none'
-  const account = (address: string) => <PublicId key={address} value={address} l={l} />
+  const account = (value: string) => <AccountId key={value} value={value} l={l} />
+  const id = (value: string) => <PublicId value={value} l={l} />
   const gear = (height: number) => (height ? 'Gear ' + height : '—')
   const authority = m.stage === 3 ? l('votes') : m.stage === 2 ? l('committee') : l('approve')
   // ABI 31 quorum shown for review only. The SDK and program check each action.
@@ -34,9 +35,9 @@ export function Approval({ view, m }: { view: View; m: Motion }) {
                 : motionName(l, m.action),
           ],
           [l('threshold'), kind === 'revoke' ? threshold : l('technical') + ' + ' + threshold],
-          [l('target'), m.limits ? 'World' : account(m.shop)],
-          ['Manifest', account(m.manifest)],
-          ['Digest', account(m.digest)],
+          [l('target'), m.limits ? 'World' : id(m.shop)],
+          ['Manifest', id(m.manifest)],
+          ['Digest', id(m.digest)],
           [
             l('technical') + ' / ' + m.techEpoch,
             kind === 'revoke' ? '—' : m.technical ? account(m.technical) : l('pending'),

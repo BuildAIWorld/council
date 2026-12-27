@@ -1,6 +1,6 @@
 import { groupThreshold, motionKind, officeName } from '@myaiworld/vara/council'
 import type { Action, Preview } from '@myaiworld/vara/council'
-import { Facts } from '@/project/ui/Facts'
+import { AccountId, Facts } from '@/project/ui/Facts'
 import type { View } from '@/project/session/view'
 import { previewLimits } from '../governance/parameters'
 import { ManagementDiff } from './ManagementDiff'
@@ -31,9 +31,11 @@ export function Review({
   const { intent: terms, action } = preview
   const authority = preview.details ?? {}
   const label = (name: Action) => (managed(name) ? m(name) : l(name))
+  const account = (value: string) => <AccountId key={value} value={value} l={l} full />
   const schedule = previewLimits(preview)
   const proposal = ['technical', 'approve', 'joint', 'execute'].includes(action)
   if (!terms) return <p role="alert">{l('unverified')}</p>
+  const recipient = terms.target ?? authority.evidence?.to
   return (
     <>
       <h3>
@@ -45,22 +47,21 @@ export function Review({
       <Facts
         rows={[
           [l('world'), pin.root.origin],
-          [l('address'), preview.signer],
+          [l('address'), account(preview.signer)],
           [l('my'), duties.join(' / ') || l('guest')],
           [
             l('target'),
-            terms.target ??
-              authority.evidence?.to ??
-              (!schedule &&
-              (proposal || action === 'grant' || action === 'revoke' || action === 'relay')
+            recipient
+              ? account(recipient)
+              : !schedule && (proposal || action === 'grant' || action === 'revoke' || action === 'relay')
                 ? authority.workshop
-                : preview.target),
+                : preview.target === pin.root.project ? account(preview.target) : preview.target,
           ],
           [
             terms.rules ? l('newId') : l('changes'),
             terms.value
               ? terms.value + ' TVARA'
-              : (terms.members?.join(', ') ??
+              : (terms.members?.map(account) ??
                 terms.hash ??
                 (terms.role
                   ? officeName(terms.role) === 'technical'
@@ -82,7 +83,7 @@ export function Review({
         <Facts
           rows={[
             [l('threshold'), groupThreshold(authority.group) ?? '—'],
-            [l(action === 'reject' ? 'veto' : 'control'), authority.group.delegate],
+            [l(action === 'reject' ? 'veto' : 'control'), account(authority.group.delegate)],
             [
               l('spendable'),
               authority.spendable === undefined ? '—' : authority.spendable + ' TVARA',

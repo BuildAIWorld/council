@@ -3,3 +3,6 @@
 @import "./governance/governance.css";
 @import "./duties/management.css";
 @import "./governance/rules.css";
+@import "./ui/chain.css";
+@import "./overview/overview.css";
+@import "./ui/wallet.css";

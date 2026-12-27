@@ -4,7 +4,7 @@ import { Landmark, Clock3 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import type { View } from '@/project/session/view'
-import { Facts, PublicId, message } from '@/project/ui/Facts'
+import { Facts, AccountId, message } from '@/project/ui/Facts'
 export function Treasury({ view }: { view: View }) {
   const { s, client, l, params, pin, link } = view
   const navigate = useNavigate()
@@ -49,7 +49,7 @@ export function Treasury({ view }: { view: View }) {
             [l('vaultWaiting'), vault.pending],
             [l('vaultLocked'), vault.locked],
             [l('verifiedBurn'), vault.burned],
-            [l('vaultOwner'), <PublicId key={vault.finance} value={vault.finance} l={l} />],
+            [l('vaultOwner'), <AccountId key={vault.finance} value={vault.finance} l={l} />],
           ]}
         />
         <Actions view={view} items={['deposit', 'spend', 'transferFinance']} />

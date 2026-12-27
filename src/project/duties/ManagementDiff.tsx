@@ -3,7 +3,8 @@ import type { Intent, Preview } from '@myaiworld/vara/council'
 import type { ManagementCopy } from './managementCopy'
 import { fields, previewLimits, fees, periods, baseline } from '../governance/parameters'
 import { decimal, percent } from '../governance/ruleFields'
-import { Facts } from '@/project/ui/Facts'
+import type { ReactNode } from 'react'
+import { AccountId, Facts } from '@/project/ui/Facts'
 import type { View } from '@/project/session/view'
 export function ManagementDiff({
   terms,
@@ -17,10 +18,11 @@ export function ManagementDiff({
   view: View
 }) {
   const evidence = preview.details?.evidence ?? {}
-  const changes: [string, string][] = []
+  const changes: [string, ReactNode][] = []
+  const account = (value: string) => <AccountId value={value} l={l} full />
   if (preview.attached && preview.attached !== '0')
     changes.push([m('attached'), preview.attached + ' TVARA'])
-  if (terms.payer) changes.push([l('payer'), terms.payer], ['Nonce', terms.nonce!])
+  if (terms.payer) changes.push([l('payer'), account(terms.payer)], ['Nonce', terms.nonce!])
   if (terms.ledger)
     changes.push([
       m('ledgerRole'),
@@ -30,7 +32,7 @@ export function ManagementDiff({
   if (terms.index !== undefined)
     changes.push(
       [m('payIndex'), String(terms.index)],
-      [l('target'), evidence.recipient ?? '—'],
+      [l('target'), evidence.recipient ? account(evidence.recipient) : '—'],
       ['TVARA', evidence.amount ?? '—'],
     )
   if (terms.hash && !terms.rules) changes.push([m('proposal'), terms.hash])
@@ -43,7 +45,7 @@ export function ManagementDiff({
     changes.push([m('hold'), String(evidence.hold)], ['TVARA', evidence.bond ?? '—'])
   if (evidence.vault)
     changes.push(
-      [m('vault'), evidence.vault.finance],
+      [m('vault'), account(evidence.vault.finance)],
       [l('spendable'), evidence.vault.available + ' TVARA'],
     )
   if (evidence.order)

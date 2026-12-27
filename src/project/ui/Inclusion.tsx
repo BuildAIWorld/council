@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { View } from '@/project/session/view'
-import { Facts, message } from '@/project/ui/Facts'
+import { AccountId, Facts, message } from '@/project/ui/Facts'
 export function Inclusion({ view: { params, s, l, client } }: { view: View }) {
   const tx = params.get('tx') ?? '',
     block = params.get('block') ?? ''
@@ -25,7 +25,7 @@ export function Inclusion({ view: { params, s, l, client } }: { view: View }) {
         <Facts
           rows={[
             [l('native'), data.height + ' / ' + data.index],
-            [l('address'), data.signer],
+            [l('address'), <AccountId key={data.signer} value={data.signer} l={l} />],
             ['Call', data.call],
             ['Events', data.events.join(', ')],
           ]}

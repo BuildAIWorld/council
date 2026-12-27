@@ -1,0 +1,130 @@
+.wallet-slot:empty {
+  display: none;
+}
+.wallet-slot .wallet {
+  position: relative;
+}
+.wallet-slot .wallet[data-connected='true']::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--night);
+  background: var(--gold);
+}
+.wallet-slot .wallet[data-verified='true']::after {
+  background: var(--game-mint);
+}
+.dashboard.wallet-menu {
+  gap: 18px;
+  color: var(--deep);
+}
+.wallet-menu .chain-head {
+  gap: 16px;
+}
+.wallet-menu .chain-head button {
+  flex: none;
+}
+.wallet-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+.wallet-account .wallet-identity {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #eef5f3;
+}
+.wallet-identity label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+.dashboard .wallet-identity select {
+  width: 100%;
+  background: white;
+  border-color: var(--color-rule);
+  text-overflow: ellipsis;
+}
+.dashboard .wallet-identity .public-id {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.dashboard .wallet-identity button.id-value {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.wallet-account .wallet-session {
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.wallet-account h3 {
+  margin: 0 0 5px;
+  font-size: 1.05rem;
+  font-family: var(--font-body);
+}
+.wallet-roles .record {
+  min-height: 44px;
+}
+.wallet-roles p {
+  margin-bottom: 4px;
+}
+.wallet-group {
+  margin-top: 12px;
+  display: grid;
+  gap: 2px;
+}
+.wallet-group a,
+.duty-head a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.wallet-group a svg {
+  flex: none;
+}
+.dashboard .wallet-account .wallet-disconnect {
+  color: var(--primary);
+  background: transparent;
+  border-color: var(--color-rule);
+}
+.dashboard .wallet-account .wallet-disconnect:hover {
+  background: var(--color-paper-3);
+}
+.wallet-access,
+.duty-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.dashboard .duty-head h2 {
+  margin: 0;
+}
+.duty-head a {
+  justify-content: center;
+  width: 44px;
+}
+@media (max-width: 640px) {
+  .dashboard .wallet-identity select {
+    font-size: 1rem;
+  }
+  .wallet-account .public-id button {
+    min-height: 44px;
+  }
+}

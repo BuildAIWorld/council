@@ -1,5 +1,5 @@
 // Read-only integration against the installed SDK and its current verified deployment.
-import { councilTarget, createCouncilClient } from '@myaiworld/vara/council'
+import { address, councilTarget, createCouncilClient } from '@myaiworld/vara/council'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -62,7 +62,8 @@ try {
   assert.equal(await play.getAttribute('href'), 'http://127.0.0.1:4177/#/vara')
   await page.goto(base)
   const title = page.locator('.dashboard h1')
-  const world = page.locator('.dashline [data-world]')
+  const world = page.locator('.council-bar .chain-trigger')
+  const menu = page.locator('.chain-menu')
   const tabs = page.locator('.council-tabs a')
   const stats = page.locator('.indicators strong')
   await stats.first().waitFor()
@@ -76,7 +77,13 @@ try {
     await page.locator('.task-actions a[href*="action=deposit"]').click()
     await page.locator('.duties').waitFor()
     assert.equal(new URLSearchParams(page.url().split('?')[1]).get('action'), 'deposit')
+    const beforeWallet = page.url()
     await page.locator('.wallet').click()
+    await page.locator('.wallet-menu').getByText('未检测到兼容钱包。仍可公开浏览。').waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('.wallet:focus').waitFor()
+    assert.equal(page.url(), beforeWallet)
+    await page.locator('.duty-head a').click()
     await page.locator('.duties').waitFor({ state: 'hidden' })
     await tabs.first().click()
     await stats.first().waitFor()
@@ -84,22 +91,47 @@ try {
   const first = await world.getAttribute('data-world')
   assert.equal(first, game.world)
   assert.equal(await world.count(), 1)
-  await page.getByText('数据来源', { exact: true }).click()
-  const source = page.locator('.dashboard details dl')
+  assert.equal(await stats.count(), 4)
+  await page.locator('.origin-plot svg').waitFor()
+  await page.getByRole('button', { name: '人数', exact: true }).click()
+  const point = snapshot.origins.at(-1)
+  await page.locator('.station select').selectOption(String(snapshot.origins.length - 1))
+  const station = page.locator('.station .observation a')
+  assert.ok((await station.innerText()).includes(point.x + ', ' + point.z))
+  await page.getByRole('button', { name: '坐标', exact: true }).click()
+  assert.ok((await station.innerText()).includes(point.x + ', ' + point.z))
+  await world.click()
+  await menu.getByRole('checkbox').uncheck()
+  await menu.getByText('数据来源', { exact: true }).click()
+  const source = menu.locator('details dl')
   for (const value of [game.registry, game.world, pin.birth, `${pin.abi} / ${pin.deployment}`, rpc])
-    await source.getByText(value, { exact: true }).waitFor()
+    await source
+      .getByText(value, { exact: true })
+      .or(source.getByTitle(value, { exact: true }))
+      .first()
+      .waitFor()
   await source.getByText('居民合约', { exact: true }).waitFor()
   await page.getByText('数据来源', { exact: true }).click()
-  await page.locator('.progress-link').focus()
+  await page.keyboard.press('Escape')
+  await page.locator('.chain-trigger:focus').waitFor()
+  assert.match(await world.innerText(), /已暂停/)
+  await station.focus()
   await page.keyboard.press('Enter')
   await page.locator('.parcel-map').waitFor()
   await tabs.first().click()
   await stats.first().waitFor()
-  const initialHash = await page.locator('.finality code').getAttribute('title')
+  await world.click()
+  const hash = menu.locator('.id-value').first()
+  const initialHash = await hash.getAttribute('title')
+  await hash.click()
+  assert.equal(await hash.innerText(), initialHash)
   await page.getByText('固定快照').click()
   await page.reload()
   await stats.first().waitFor()
-  assert.equal(await page.locator('.finality code').getAttribute('title'), initialHash)
+  await world.click()
+  assert.equal(await hash.getAttribute('title'), initialHash)
+  assert.equal(await menu.getByRole('checkbox').count(), 0)
+  await page.keyboard.press('Escape')
   assert.equal(new URLSearchParams(page.url().split('?')[1]).get('at'), initialHash)
   assert.ok(await page.locator('.wallet').isDisabled())
   await tabs.nth(3).click()
@@ -185,7 +217,7 @@ try {
         .filter({ hasText: 'Governance.Voter' })
         .waitFor({ state: 'attached' })
       await aligned(page)
-      await page.locator('[name=who]').fill(snapshot.governance.offices[0].holder)
+      await page.locator('[name=who]').fill(address.toSS58(snapshot.governance.offices[0].holder))
       await page.locator('form:has([name=who]) button').click()
       await page
         .locator('.evidence code')
@@ -254,7 +286,12 @@ try {
   }
   await tabs.nth(4).click()
   await page.reload()
-  await page.locator('.finality code').waitFor()
+  await page.locator('.chain-trigger[data-state-kind=live]').waitFor()
+  assert.ok(
+    await page.evaluate(
+      () => !performance.getEntriesByType('resource').some((r) => r.name.includes('/charts-')),
+    ),
+  )
   assert.equal(await world.getAttribute('data-world'), first)
   await aligned(page)
   await page.setViewportSize({ width: 375, height: 812 })
@@ -266,14 +303,69 @@ try {
         (i) => document.querySelectorAll('.council-tabs a')[i]?.hasAttribute('aria-current'),
         i,
       )
-      await page.locator('.finality').waitFor()
+      await world.waitFor()
+      if (i === 0) {
+        await page.locator('.origin-plot svg').waitFor()
+        for (const width of [320, 390, 768, 1024, 1440]) {
+          await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 })
+          await page.waitForFunction(
+            () =>
+              Math.abs(
+                document.querySelector('.origin-plot svg').clientWidth -
+                  document.querySelector('.origin-plot').clientWidth,
+              ) < 2,
+          )
+          const dims = await page.evaluate(() => ({
+            bottom: document.querySelector('.origin-plot').getBoundingClientRect().bottom,
+            summary: document.querySelector('.schedule').getBoundingClientRect().bottom,
+            overflow: [
+              ...document.querySelectorAll(
+                '.bar,.overview-grid article,.indicators,.station,.chain-trigger',
+              ),
+            ]
+              .filter((x) => x.scrollWidth > x.clientWidth + 2)
+              .map((x) => x.className),
+          }))
+          assert.deepEqual(dims.overflow, [], locale + ' ' + width)
+          if (width === 390) assert.ok(dims.bottom <= 844, locale + ' ' + dims.bottom)
+          if (width === 1440) {
+            assert.ok(dims.summary <= 900, locale + ' ' + dims.summary)
+            assert.ok(
+              await page
+                .locator('.council-tabs')
+                .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+              locale + ' nav',
+            )
+          }
+          if (width === 320 || width === 1440) {
+            const trigger = page.locator('.wallet')
+            await trigger.click()
+            const panel = page.locator('.wallet-menu')
+            await panel.waitFor()
+            assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+            await page.keyboard.press('Escape')
+            await page.locator('.wallet:focus').waitFor()
+          }
+          if (width === 320) {
+            await world.click()
+            await menu.locator('summary').click()
+            await menu.locator('details .id-value').first().click()
+            assert.ok(await menu.evaluate((x) => x.scrollWidth <= x.clientWidth + 1))
+            await page.keyboard.press('Escape')
+          }
+        }
+        await page.setViewportSize({ width: 375, height: 812 })
+      }
       if (i === 1) await page.locator('.parcel-map').waitFor()
       if (i === 4) {
         const holder = page.locator('.office-grid .id-value').first()
+        const account = snapshot.governance.offices[0].holder
+        assert.equal(await holder.innerText(), address.shorten(account))
         await holder.focus()
         await page.keyboard.press('Enter')
         assert.equal(await holder.getAttribute('aria-expanded'), 'true')
-        assert.match(await holder.innerText(), /^0x[a-f0-9]{64}$/)
+        assert.ok((await holder.innerText()).startsWith(address.toSS58(account)))
+        assert.equal(await holder.locator('.account-hex').innerText(), 'Hex · ' + account)
       }
       if (i === 3) {
         const summary = await page.locator('.stage-summary').boundingBox()
@@ -329,11 +421,19 @@ try {
   await page.goto(base)
   await page.reload()
   await page.locator('[role=alert]').waitFor({ timeout: 24000 })
-  await page.locator('.dashline button:enabled').waitFor({ timeout: 18000 })
+  await world.click()
+  await menu.locator('.chain-actions button:enabled').waitFor({ timeout: 18000 })
   disconnected = false
-  await page.locator('.dashline button:enabled').click()
+  await menu.locator('.chain-actions button:enabled').click()
+  await page.keyboard.press('Escape')
   await stats.first().waitFor()
   assert.deepEqual(errors, [])
+  assert.deepEqual(errors, [])
+  await page.route('**/charts-*.js', (route) => route.abort())
+  await page.reload()
+  await page.locator('.origin-list button').first().waitFor()
+  assert.equal(await page.locator('.origin-list button').count(), snapshot.origins.length)
+  assert.ok(!readdirSync('dist/assets').some((name) => name.startsWith('charts-')))
   assert.ok(!existsSync('dist/council.browser.mjs'))
   for (const file of readdirSync('dist/assets').filter((name) => name.endsWith('.js'))) {
     const source = readFileSync('dist/assets/' + file, 'utf8')

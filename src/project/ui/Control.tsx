@@ -1,6 +1,6 @@
 import { groupThreshold } from '@myaiworld/vara/council'
 import type { View } from '@/project/session/view'
-import { Facts, PublicId } from '@/project/ui/Facts'
+import { Facts, AccountId } from '@/project/ui/Facts'
 export function Control({ view: { s, l } }: { view: View }) {
   return (
     <>
@@ -20,12 +20,12 @@ export function Control({ view: { s, l } }: { view: View }) {
               </h3>
               <Facts
                 rows={[
-                  [l('address'), <PublicId key={group.delegate} value={group.delegate} l={l} />],
+                  [l('address'), <AccountId key={group.delegate} value={group.delegate} l={l} />],
                   ['Proxy', group.proxy + ' / ' + l('native') + ' ' + group.delay],
                   [
                     groupThreshold(group) ?? '?',
                     group.members.length
-                      ? group.members.map((a) => <PublicId value={a} l={l} key={a} />)
+                      ? group.members.map((a) => <AccountId value={a} l={l} key={a} />)
                       : l('unquoted'),
                   ],
                 ]}

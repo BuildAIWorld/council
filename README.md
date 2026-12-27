@@ -36,6 +36,8 @@ The two hall links use flat illustrated cards. Hover or focus a card to lift it.
 
 ## Local Vara DEV
 
+The live Project Council opens on World overview. The **Vara** button beside the wallet shows the displayed native height. Open it for Gear height, hashes, data sources, manual or automatic refresh, and snapshot pinning. The wallet opens an independent account dialog. Connect an extension and choose an account to view candidate roles and tasks. The SDK matches SS58 aliases and account Hex without signing. Copying a wallet address uses the complete Vara SS58 string. Expand the address to inspect its Hex value. A login message is free and establishes a ten-minute local session. Each transaction needs its own review and signature. Use the origin chart or its selector to inspect one location and follow its link to the map. The chart compares registered residents by origin, not current positions. The settlement bars compare separate amounts without summing them.
+
 The local build reads the same eleven programs as Web on the single DEV node at 9944. Verify the existing node and deployment before starting. Omit `VARA_NETWORK` for `dev`. Empty and unsupported networks, world overrides and retired profiles fail the build.
 
 ```sh
@@ -43,7 +45,7 @@ npm run build:council
 npm run preview:council
 ```
 
-The app uses the installed Vara 4.0.0 SDK. View [decisions](http://127.0.0.1:4178/#/project?section=2), [world rules](http://127.0.0.1:4178/#/project?section=2&tab=rules), [voting](http://127.0.0.1:4178/#/project?section=2&tab=votes) or [workshop admission](http://127.0.0.1:4178/#/project?section=2&tab=workshop). Inspect the active offices independently of the historical founder. A vacant committee cannot advance governance. G1 schedules limits directly. Later stages use motions. Verify the World decision, activation block and five limits after dispatch.
+The app uses the installed Vara 4.1.0 SDK. View [decisions](http://127.0.0.1:4178/#/project?section=2), [world rules](http://127.0.0.1:4178/#/project?section=2&tab=rules), [voting](http://127.0.0.1:4178/#/project?section=2&tab=votes) or [workshop admission](http://127.0.0.1:4178/#/project?section=2&tab=workshop). Inspect the active offices independently of the historical founder. A vacant committee cannot advance governance. G1 schedules limits directly. Later stages use motions. Verify the World decision, activation block and five limits after dispatch.
 
 World rules separates the five operating limits from the combined price, burn and timing schedule. Edit a row or a group, inspect the changes and sign the SDK preview. Fees and timing require a fresh nonzero H256 schedule identifier and a Gear activation height. The local page shows pending versions independently. A recorded transaction alone cannot establish activation. Expand Change history to check World, Land, Resident and the messaging windows.
 

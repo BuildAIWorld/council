@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { FileCheck2, Search } from 'lucide-react'
 import { officeName, type Change, type Motion } from '@myaiworld/vara/council'
-import { Facts, message, motionName, PublicId, recordState, Status } from '../ui/Facts'
+import { Facts, message, motionName, AccountId, recordState, Status } from '../ui/Facts'
 import { position, recordNumber } from '../ui/navigation'
 import type { View } from '../session/view'
 import { Actions } from '../duties/Actions'
@@ -26,9 +26,9 @@ function RecordDetails({ view, row }: { view: View; row: Motion | Change }) {
           rows={[
             [l('action'), l(row.resign ? 'resign' : 'appoint')],
             [l('generation'), row.epoch],
-            [l('currentHolder'), current ? <PublicId value={current.holder} l={l} /> : '—'],
-            [l('address'), <PublicId key={row.from} l={l} value={row.from} />],
-            [l('proposedHolder'), <PublicId key={row.to} l={l} value={row.to} />],
+            [l('currentHolder'), current ? <AccountId value={current.holder} l={l} /> : '—'],
+            [l('address'), <AccountId key={row.from} l={l} value={row.from} />],
+            [l('proposedHolder'), <AccountId key={row.to} l={l} value={row.to} />],
             [
               l('earliest'),
               'Gear ' + Math.max(row.ready, row.result ? 0 : (s.governance?.delivery ?? 0)),

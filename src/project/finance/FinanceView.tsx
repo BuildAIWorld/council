@@ -6,7 +6,7 @@ import { Control } from '../ui/Control'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import type { View } from '@/project/session/view'
-import { Facts, message } from '@/project/ui/Facts'
+import { AccountId, Facts, message } from '@/project/ui/Facts'
 import { Treasury } from './Treasury'
 import { OrderView } from './OrderView'
 const tabs = [
@@ -56,6 +56,7 @@ export function FinanceView({ view }: { view: View }) {
 }
 function NativeAccounts({ view }: { view: View }) {
   const { s, l, pin, params, client, link } = view
+  const account = (value: string) => <AccountId key={value} value={value} l={l} />
   const f = s.finance
   const end = Number(params.get('end') ?? s.native)
   const query = useQuery({
@@ -76,7 +77,7 @@ function NativeAccounts({ view }: { view: View }) {
           <h2>{l('free')} / TVARA</h2>
           <Facts
             rows={[
-              ['P', pin.root.project],
+              ['P', account(pin.root.project)],
               ...(['free', 'reserved', 'frozen', 'spendable'] as const).map(
                 (key): [string, string] => [l(key), f?.[key] ?? l('error')],
               ),
@@ -94,7 +95,7 @@ function NativeAccounts({ view }: { view: View }) {
                     key={a.hash}
                     rows={[
                       ['Hash', a.hash],
-                      [l('address'), a.delegate],
+                      [l('address'), account(a.delegate)],
                       [l('earliest'), a.ready ?? '—'],
                       [
                         l('remaining'),
@@ -108,7 +109,7 @@ function NativeAccounts({ view }: { view: View }) {
               key={a.hash}
               rows={[
                 [l('partial'), a.hash],
-                [l('address'), a.signers.join(', ')],
+                [l('address'), a.signers.map(account)],
               ]}
             />
           ))}
@@ -173,7 +174,11 @@ function NativeAccounts({ view }: { view: View }) {
           ? rows.map((row) => (
               <div key={row.block + '-' + row.index} className="record">
                 #{row.block}/{row.index}{' '}
-                {row.to === pin.root.project ? row.from + ' → P' : 'P → ' + row.to}
+                {row.to === pin.root.project ? (
+                  <span>{account(row.from)} → P</span>
+                ) : (
+                  <span>P → {account(row.to)}</span>
+                )}
                 <strong>{row.value} TVARA</strong>
               </div>
             ))

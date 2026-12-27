@@ -1,3 +1,4 @@
+import { address } from '@myaiworld/vara/council'
 import { useState } from 'react'
 import type { View } from '../session/view'
 import { Evidence } from '../ui/Evidence'
@@ -41,12 +42,25 @@ export function VoterLookup({ view }: { view: View }) {
       <form className="query-row"
         onSubmit={(e) => {
           e.preventDefault()
-          setWho(String(new FormData(e.currentTarget).get('who')))
+          const input = e.currentTarget.elements.namedItem('who') as HTMLInputElement
+          const value = input.value.trim()
+          if (!address.isValid(value)) {
+            setWho('')
+            input.setCustomValidity(l('invalidValue'))
+            input.reportValidity()
+            return
+          }
+          setWho(address.toHex(value))
         }}
       >
         <label className="wide">
-          {l('address')} · H256
-          <input name="who" placeholder="0x…" required pattern="0x[0-9a-fA-F]{64}" />
+          {l('address')} · Vara / Hex
+          <input
+            name="who"
+            required
+            maxLength={66}
+            onInput={(event) => event.currentTarget.setCustomValidity('')}
+          />
         </label>
         <button>{l('find')}</button>
       </form>
@@ -57,7 +71,7 @@ export function VoterLookup({ view }: { view: View }) {
             {
               id: 'voting-bond:Stake.Position',
               values: { who },
-              title: l('bondPosition') + ' · ' + who.slice(0, 10) + '…' + who.slice(-6),
+              title: l('bondPosition') + ' · ' + address.shorten(who),
             },
           ]}
         />

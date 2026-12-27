@@ -6,9 +6,25 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { permissions } from '@myaiworld/vara/council'
 import { translator } from '../src/project/dashboardCopy'
 import { Progress } from '../src/project/land/LandView'
-import { Status } from '../src/project/ui/Facts'
+import { AccountId, PublicId, Status } from '../src/project/ui/Facts'
 import type { View } from '../src/project/session/view'
 import type { Change } from '@myaiworld/vara/council'
+
+const founderId = '0x' + '01'.repeat(32)
+const financeId = '0x' + '02'.repeat(32)
+const vetoId = '0x' + '03'.repeat(32)
+
+test('only account fields use Vara labels and vacant seats have no copy action', () => {
+  const l = translator('en')
+  const account = renderToStaticMarkup(<AccountId value={founderId} l={l} />)
+  assert.match(account, /kGfZJk…F4pRM/)
+  assert.match(account, /Copy Vara address/)
+  assert.ok(!account.includes(founderId))
+  const raw = renderToStaticMarkup(<PublicId value={founderId} l={l} />)
+  assert.ok(raw.includes(founderId) && !raw.includes('kGfZJk'))
+  const empty = renderToStaticMarkup(<AccountId value={'0x' + '00'.repeat(32)} l={l} />)
+  assert.ok(empty.includes('Vacant') && !empty.includes('button'))
+})
 
 function fixture() {
   return {
@@ -30,15 +46,15 @@ function fixture() {
         changes: [],
         missing: [],
         offices: [
-          { holder: 'founder', role: 1, epoch: 1 },
-          { holder: 'founder', role: 2, epoch: 1 },
+          { holder: founderId, role: 1, epoch: 1 },
+          { holder: founderId, role: 2, epoch: 1 },
         ],
       },
       finance: {
         policy: true,
         groups: [
-          { proxy: 'Any', members: ['finance'] },
-          { proxy: 'CancelProxy', members: ['veto'] },
+          { proxy: 'Any', members: [financeId] },
+          { proxy: 'CancelProxy', members: [vetoId] },
         ],
         approvals: [],
         announcements: [{}],
@@ -48,17 +64,17 @@ function fixture() {
 }
 test('One wallet can review both roles without inheriting payment rights', () => {
   const v = fixture()
-  const founder = permissions(v, 'founder')
+  const founder = permissions(v, founderId)
   assert.ok(founder.actions.includes('joint'))
   assert.equal(founder.finance, false)
-  assert.ok(permissions(v, 'veto').actions.includes('reject'))
-  assert.ok(!permissions(v, 'finance').actions.includes('reject'))
+  assert.ok(permissions(v, vetoId).actions.includes('reject'))
+  assert.ok(!permissions(v, financeId).actions.includes('reject'))
   v.s.governance!.offices[0]!.epoch = 2
-  assert.ok(!permissions(v, 'founder').actions.includes('joint'))
+  assert.ok(!permissions(v, founderId).actions.includes('joint'))
   v.s.governance!.missing = [1]
   v.s.finance!.policy = false
-  assert.deepEqual(permissions(v, 'founder').actions, [])
-  assert.deepEqual(permissions(v, 'finance').actions, [])
+  assert.deepEqual(permissions(v, founderId).actions, [])
+  assert.deepEqual(permissions(v, financeId).actions, [])
 })
 test('Discovery uses open capacity and every locale distinguishes notice, readiness and expiry', () => {
   const view = fixture()

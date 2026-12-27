@@ -1,9 +1,9 @@
 import { Actions } from '../duties/Actions'
-import { ledgerRole, ledgerOptions } from '@myaiworld/vara/council'
+import { address, ledgerRole, ledgerOptions } from '@myaiworld/vara/council'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import type { View } from '@/project/session/view'
-import { Facts, message } from '@/project/ui/Facts'
+import { AccountId, Facts, message } from '@/project/ui/Facts'
 export function OrderView({ view }: { view: View }) {
   const { s, params, l, client, link } = view
   const navigate = useNavigate()
@@ -49,7 +49,7 @@ export function OrderView({ view }: { view: View }) {
         </label>
         <label className="wide">
           {l('payer')}
-          <input name="payer" required defaultValue={payer} />
+          <input name="payer" required defaultValue={address.isValid(payer) ? address.toSS58(payer) : payer} />
         </label>
         <label>
           Nonce
@@ -95,7 +95,7 @@ export function OrderView({ view }: { view: View }) {
                 key={i}
                 rows={[
                   [p.purpose === 1 ? l('projectSent') : l('refundSent'), p.value + ' TVARA'],
-                  [l('target'), p.recipient],
+                  [l('target'), <AccountId value={p.recipient} l={l} />],
                   ['Message ID', p.message ?? l('pending')],
                   [
                     l('receipt'),

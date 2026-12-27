@@ -14,7 +14,7 @@ import type { View } from '../src/project/session/view'
 import '../src/app/style.css'
 import '../src/project/live.css'
 
-import { permissions } from '@myaiworld/vara/council'
+import { address as vara, permissions } from '@myaiworld/vara/council'
 import { RuleWorkspace } from '../src/project/governance/RuleWorkspace'
 const rules = {
   version: 1,
@@ -58,15 +58,23 @@ const motion = (id: number): Motion => ({
   votes: 0,
   executed: 0,
 })
+const alice = '0x' + '01'.repeat(32)
+const injected = '5C62Ck4UrFPiBtoCmeSrgF7x9yv9mn38446dhCpsi2mLHiFT'
+const bob = '0x' + '02'.repeat(32)
+let attempts = 0
 const client = {
   extensions: () => ['Test'],
   connect: async (_, cb) => {
     switchTo = cb
-    cb(['alice'])
+    cb([injected, bob, '5ExampleWallet'])
   },
   login: async (address) => {
-    signer = address
-    return { address, expires: Date.now() + 60000 }
+    document.body.dataset.attempts = String(++attempts)
+    if (location.search.includes('lateLogin')) switchTo([bob])
+    if (location.search.includes('rejectLogin')) throw Error('DECLINED')
+    document.body.dataset.injected = address
+    signer = vara.toHex(address)
+    return { address: signer, expires: Date.now() + (location.search.includes('brief') ? 800 : 60000) }
   },
   logout: () => {
     signer = ''
@@ -113,7 +121,7 @@ function Fixture() {
   const [params] = useSearchParams()
   const rulePage = params.get('tab') === 'rules'
   const [epoch, setEpoch] = useState(1)
-  const [owner, setOwner] = useState('alice')
+  const [owner, setOwner] = useState(alice)
   const [native, setNative] = useState(10)
   const [count, setCount] = useState(0)
   const wallet = useWallet(client as unknown as CouncilClient)
@@ -136,9 +144,10 @@ function Fixture() {
       limits,
       capabilities: { management: true, scheduleRules: true },
       vault: { finance: owner, available: '5' },
+      finance: { policy: false, announcements: [], approvals: [], groups: [] },
       rules,
       governance: {
-        offices: [{ role: rulePage ? 2 : 1, holder: 'alice', epoch }],
+        offices: [{ role: rulePage ? 2 : 1, holder: alice, epoch }],
         stage: rulePage ? 1 : 3,
         latest: 15,
         delivery: 0,
@@ -154,10 +163,8 @@ function Fixture() {
       <div className="commands">
         <button onClick={() => setEpoch((v) => v + 1)}>New epoch</button>
         <button onClick={() => setNative(42)}>Expire</button>
-        <button onClick={() => setOwner((v) => (v === 'alice' ? 'bob' : 'alice'))}>
-          Toggle owner
-        </button>
-        <button onClick={() => switchTo(['bob'])}>New account</button>
+        <button onClick={() => setOwner((v) => (v === alice ? bob : alice))}>Toggle owner</button>
+        <button onClick={() => switchTo([bob])}>New account</button>
         <button
           onClick={() => {
             wait = true
