@@ -169,7 +169,7 @@ const labels = {
   travel: ['行程基价', '行程基價', 'Travel base', '移動基本料', '기본 이동비'],
   priority: ['优先期', '優先期', 'Priority', '優先期間', '우선 기간'],
   window: ['轮次窗口', '輪次視窗', 'Round window', 'ラウンド期間', '회차 기간'],
-  ttl: ['有效期', '有效期', 'Lifetime', '有効期間', '유효 기간'],
+  ttl: ['居民转移有效期', '居民轉移有效期', 'Resident transfer lifetime', '住民移転の有効期間', '주민 이전 유효 기간'],
   cooldown: ['发言冷却', '發言冷卻', 'Message cooldown', '発言の間隔', '발언 대기'],
   proof: [
     '发言凭证有效期',

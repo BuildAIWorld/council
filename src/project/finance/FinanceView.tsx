@@ -149,7 +149,7 @@ function NativeAccounts({ view }: { view: View }) {
             </Link>
           )}
         </div>
-        <form
+        <form className="query-row"
           key={params.get('end')}
           onSubmit={(e) => {
             e.preventDefault()

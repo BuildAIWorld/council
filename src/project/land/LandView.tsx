@@ -90,7 +90,7 @@ export function LandView({ view }: { view: View }) {
       <div className="columns">
         <article>
           <h2>{l('map')}</h2>
-          <form
+          <form className="query-row multi-query"
             key={[x, z, round].join()}
             onSubmit={(e) => {
               e.preventDefault()

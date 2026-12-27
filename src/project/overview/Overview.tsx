@@ -53,6 +53,18 @@ export function Overview({ view, t }: { view: View; t: Copy }) {
           </Link>
           <Observation view={view} x={center.x} z={center.z} />
           <Rules view={view} />
+          {(
+            [
+              ['runLimits', s.limits?.next?.start],
+              ['feeTime', s.rules.next],
+            ] as const
+          ).map(([key, start]) =>
+            start ? (
+              <Link className="record" key={key} to={link(2, { tab: 'rules' })}>
+                {l(key)} · {l('waitingLimits')} · Gear {start} →
+              </Link>
+            ) : null,
+          )}
         </article>
         <article>
           {s.capabilities?.management && (

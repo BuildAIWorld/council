@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { permissions, type Preview, type Motion } from '@myaiworld/vara/council'
 import { LimitPanel } from '../src/project/governance/Limits'
 import { limitState, previewLimits } from '../src/project/governance/parameters'
-import { ManagementFields } from '../src/project/duties/ManagementFields'
+import {RuleForm} from '../src/project/duties/RuleForm'
 import { ManagementDiff } from '../src/project/duties/ManagementDiff'
 import { formIntent } from '../src/project/duties/intent'
 import { messages, type Locale } from '../src/shared/i18n'
@@ -104,17 +104,11 @@ test('typed inputs, ballot evidence and limit comparisons in all languages', () 
     names.add(view.l('limits'))
     for (const action of ['proposeLimits', 'scheduleLimits'] as const) {
       const fields = renderToStaticMarkup(
-        <ManagementFields
-          view={view}
-          m={m}
-          action={action}
-          busy={false}
-          residentProposal={action === 'proposeLimits'}
-        />,
+        <RuleForm action={action} view={{...view,m}} busy={false} voter={action==='proposeLimits'} dirty={()=>{}} prepare={()=>{}}/>,
       )
-      assert.equal(fields.includes('name="token"'), action === 'proposeLimits')
-      assert.ok(fields.includes('max="4096"') && fields.includes('max="1024"'))
-      assert.ok(fields.includes('max="64"') && fields.includes('name="parent"'))
+      assert.equal(fields.includes('name="token"'),action==='proposeLimits')
+      for(const limit of Object.values(hard))assert.ok(fields.includes('1–'+limit))
+      assert.ok(fields.includes('name="start"'))
     }
     for (const evidence of [{ limits: change }, { motion: { limits: change } }]) {
       const preview = { details: { evidence } } as unknown as Preview

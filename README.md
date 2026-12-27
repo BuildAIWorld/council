@@ -43,7 +43,9 @@ npm run build:council
 npm run preview:council
 ```
 
-The app uses the installed Vara 4.0.0 SDK. View [decisions](http://127.0.0.1:4178/#/project?section=2), [limits and fees](http://127.0.0.1:4178/#/project?section=2&tab=rules), [voting](http://127.0.0.1:4178/#/project?section=2&tab=votes) or [workshop admission](http://127.0.0.1:4178/#/project?section=2&tab=workshop). Inspect the active offices independently of the historical founder. A vacant committee cannot advance governance. G1 schedules limits directly. Later stages use motions. Verify the World decision, activation block and five limits after dispatch.
+The app uses the installed Vara 4.0.0 SDK. View [decisions](http://127.0.0.1:4178/#/project?section=2), [world rules](http://127.0.0.1:4178/#/project?section=2&tab=rules), [voting](http://127.0.0.1:4178/#/project?section=2&tab=votes) or [workshop admission](http://127.0.0.1:4178/#/project?section=2&tab=workshop). Inspect the active offices independently of the historical founder. A vacant committee cannot advance governance. G1 schedules limits directly. Later stages use motions. Verify the World decision, activation block and five limits after dispatch.
+
+World rules separates the five operating limits from the combined price, burn and timing schedule. Edit a row or a group, inspect the changes and sign the SDK preview. Fees and timing require a fresh nonzero H256 schedule identifier and a Gear activation height. The local page shows pending versions independently. A recorded transaction alone cannot establish activation. Expand Change history to check World, Land, Resident and the messaging windows.
 
 Open [Project Council](http://127.0.0.1:4178/#/project). Only serve `dist-council/` locally. The ordinary build and public site stay independent. The client uses the exact registry SDK and its exported declarations. The local Vite mode selects the SDK export condition via `@myaiworld/vara/networks`. The dashboard uses `@myaiworld/vara/council`. Update the exact dependency and lockfile after npm verification and rebuild. No keys, private accounts or transaction codecs belong here.
 

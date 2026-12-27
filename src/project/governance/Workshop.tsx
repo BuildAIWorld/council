@@ -57,7 +57,7 @@ export function Workshop({ view }: { view: View }) {
         {g.revoked && g.stage === 3 && g.stopped > 0 && (
           <Actions view={view} items={['relayPlan', 'sealWorkshop', 'relayWorkshop']} />
         )}
-        <form
+        <form className="query-row"
           onSubmit={(e) => {
             e.preventDefault()
             setSerial(String(new FormData(e.currentTarget).get('serial')))

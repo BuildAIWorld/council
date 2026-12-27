@@ -61,7 +61,7 @@ export function Treasury({ view }: { view: View }) {
         </h2>
         <p>{l('burnNote')}</p>
         {s.governance?.stage === 1 && <Actions view={view} items={['scheduleBurn']} />}
-        <form
+        <form className="query-row"
           key={id}
           onSubmit={(event) => {
             event.preventDefault()

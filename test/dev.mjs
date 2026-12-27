@@ -4,6 +4,24 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 
+async function aligned(page) {
+  const offsets = await page.locator('.query-row').evaluateAll((forms) =>
+    forms.flatMap((form) => {
+      if (getComputedStyle(form).display !== 'grid') return []
+      const controls = [...form.querySelectorAll('select,input,button')].map((el) =>
+        el.getBoundingClientRect(),
+      )
+      const b = controls.pop()
+      return controls
+        .filter((r) => r.bottom > b.top)
+        .map((r) => Math.max(Math.abs(r.top - b.top), Math.abs(r.bottom - b.bottom)))
+    }),
+  )
+  assert.ok(
+    offsets.every((n) => n <= 1),
+    JSON.stringify(offsets),
+  )
+}
 const base = 'http://127.0.0.1:4178/#/project'
 globalThis.location = { origin: new URL(base).origin }
 const selection = { environment: process.env.VARA_NETWORK ?? 'dev' }
@@ -86,7 +104,8 @@ try {
   assert.ok(await page.locator('.wallet').isDisabled())
   await tabs.nth(3).click()
   await page.locator('.subnav a[href*="tab=rules"]').click()
-  await page.locator('.limit-panel').waitFor()
+  await page.locator('.families').waitFor()
+  assert.equal(await page.locator('.launch-rule,.edit-link').count(), 0)
   assert.equal(await page.locator('.task-actions a').count(), 0)
   await tabs.nth(5).click()
   const guide = page.locator('.guide-search')
@@ -116,8 +135,27 @@ try {
         assert.equal(await page.locator('.limit-summary dd').count(), 5)
       }
       await nav.locator('a[href*="tab=rules"]').click()
+      const families = page.locator('.family')
+      await families.first().waitFor()
+      assert.equal(await families.count(), 2)
+      await page.getByRole('button', { name: '费用与分配' }).click()
+      await page.locator('.parameter-group').getByText('销毁比例', { exact: true }).waitFor()
+      assert.equal(await page.locator('.parameter-row b').count(), 5)
+      await page.locator('.rule-search input').fill('TVARA')
+      assert.equal(await page.locator('.parameter-row b').count(), 5)
+      if (snapshot.governance.stage === 1 && snapshot.capabilities.scheduleRules) {
+        await page.locator('.parameter-row .rate').nth(4).waitFor()
+        const edit = page.locator('.edit-link:not(.rate)').first()
+        await edit.click()
+        await page.getByRole('dialog').waitFor()
+        assert.equal(await page.locator('.rule-sheet form').count(), 0)
+        await page.keyboard.press('Escape')
+        await page.getByRole('dialog').waitFor({ state: 'detached' })
+        await page.locator('.edit-link:focus').waitFor({ timeout: 3000 })
+        assert.equal(await page.locator('.rule-search input').inputValue(), 'TVARA')
+      }
+      await page.locator('.rule-tools .secondary').click()
       await page.getByText('三份规则记录一致').waitFor()
-      assert.equal(await page.locator('.prices tbody tr').count(), 5)
       const panel = page.locator('.limit-panel')
       await panel.getByText('探索与购地限额', { exact: true }).first().waitFor()
       assert.deepEqual(await panel.locator('tbody tr').first().locator('td').allTextContents(), [
@@ -131,6 +169,7 @@ try {
         await panel.locator('tbody tr').nth(1).locator('td').allTextContents(),
         Object.values(snapshot.limits.current.values).map(String),
       )
+      await aligned(page)
       await panel.locator('[name=limitVersion]').fill('1')
       await panel.locator('button').click()
       await panel.locator('[role=status] summary').filter({ hasText: 'v1' }).waitFor()
@@ -145,6 +184,7 @@ try {
         .locator('.evidence code')
         .filter({ hasText: 'Governance.Voter' })
         .waitFor({ state: 'attached' })
+      await aligned(page)
       await page.locator('[name=who]').fill(snapshot.governance.offices[0].holder)
       await page.locator('form:has([name=who]) button').click()
       await page
@@ -171,6 +211,8 @@ try {
     if (index === 2) {
       await page.waitForURL((u) => !u.hash.includes('payer='))
       await page.locator('.subnav a[href*="tab=settlement"]').click()
+      await page.locator('.order-query').waitFor()
+      await aligned(page)
       await page.locator('[name=payer][value=""]').waitFor()
       await page.locator('[name=payer]').fill(pin.control?.creator ?? pin.root.project)
       await page.locator('[name=nonce]').fill('1')
@@ -214,6 +256,7 @@ try {
   await page.reload()
   await page.locator('.finality code').waitFor()
   assert.equal(await world.getAttribute('data-world'), first)
+  await aligned(page)
   await page.setViewportSize({ width: 375, height: 812 })
   for (const locale of ['en', 'zh-Hant', 'ko', 'ja', 'zh-Hans']) {
     await page.locator('.language select').selectOption(locale)
@@ -236,10 +279,27 @@ try {
         const summary = await page.locator('.stage-summary').boundingBox()
         assert.ok(summary.y + summary.height < 812)
         await page.locator('.subnav a[href*="tab=rules"]').click()
+        await page.locator('.families').waitFor()
+        for (const width of [320, 390, 768, 1024, 1440]) {
+          await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 })
+          const dims = await page.evaluate(() => ({
+            bottom: document.querySelector('.families').getBoundingClientRect().bottom,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+          }))
+          assert.ok(dims.overflow <= 0, locale + ' ' + width + ' overflow ' + dims.overflow)
+          if (width === 390 || width === 1440)
+            assert.ok(
+              dims.bottom <= (width === 390 ? 844 : 900),
+              locale + ' ' + width + ' ' + dims.bottom,
+            )
+        }
+        await page.setViewportSize({ width: 375, height: 812 })
+        await page.locator('.rule-tools .secondary').click()
         await page.locator('.compact-limits summary').first().click()
         await page.locator('.compact-limits dl').first().waitFor()
         assert.equal(await page.locator('.compact-limits summary').count(), 5)
       }
+      await aligned(page)
       assert.ok(
         await page.evaluate(
           () =>

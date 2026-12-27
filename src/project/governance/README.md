@@ -4,4 +4,6 @@
 
 GovernanceView selects the motions, rules, votes or workshop tab. Records serves both motion and handover lists, keeping the query type, finalized hash and identifier separate. Filters cover the recent snapshot. An explicit older ID uses the corresponding SDK lookup. RuleAudit compares all three RuleByVersion results at one block. RuleStatus and Conversation.Windows remain independent evidence. VoterLookup accepts a resident token or account ID. Workshop displays admission and succession evidence.
 
+RuleWorkspace shows operating limits and fees with independent availability and activation heights. Group filters and search preserve the current reading position when the rule panel opens. The rate control edits a percentage, while the fee action edits TVARA. ruleFields.ts converts basis points and validates precision using decimal strings. RuleStatus compares direct limit receipts with the World record. A pending fee receipt requires an explicit three-ledger check even when the snapshot changes. RuleAudit defaults to the scheduled or submitted version and keeps manual lookups separate. The SDK provides messaging windows independently.
+
 Run `npm test` for limits, permissions and comparison tests. The [local build](../../../README.md#local-vara-dev) reads the verified world without a wallet.

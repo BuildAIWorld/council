@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { permissions } from '@myaiworld/vara/council'
-import { ManagementFields } from '../src/project/duties/ManagementFields'
+import {RuleForm} from '../src/project/duties/RuleForm'
 import { ManagementDiff } from '../src/project/duties/ManagementDiff'
 import { formIntent } from '../src/project/duties/intent'
 import { managementCopy } from '../src/project/duties/managementCopy'
@@ -76,15 +76,10 @@ test('all five locales show each proposed rule and distinguish unavailable prior
       details: { evidence: { rules: view.s.rules } },
     } as Preview
     const fields = renderToStaticMarkup(
-      <ManagementFields
-        action="scheduleRules"
-        view={view}
-        busy={false}
-        residentProposal={false}
-        m={m}
-      />,
+      <RuleForm action="scheduleRules" view={{...view,m}} busy={false} voter={false} dirty={()=>{}} prepare={()=>{}}/>,
     )
-    assert.equal(fields.match(/<input/g)?.length, 18)
+    assert.equal(fields.match(/<input/g)?.length,17)
+    assert.ok(fields.includes('name="hash"'))
     names.add(m('scheduleRules'))
     const diff = renderToStaticMarkup(
       <ManagementDiff terms={terms} preview={preview} view={view} m={m} />,

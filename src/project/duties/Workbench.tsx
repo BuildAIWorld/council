@@ -2,7 +2,9 @@ import { groupFor, groupNames, groups as tasks, initialRecord } from './tasks'
 import { Review } from './Review'
 import { useState } from 'react'
 import { permissions, officeName } from '@myaiworld/vara/council'
-import { Link } from 'react-router-dom'
+import { position } from '../ui/navigation'
+import { isRuleAction } from '../governance/ruleFields'
+import { Link, useNavigate } from 'react-router-dom'
 import type { Action, Login, Receipt } from '@myaiworld/vara/council'
 import { Facts } from '@/project/ui/Facts'
 import type { View } from '@/project/session/view'
@@ -49,7 +51,12 @@ export function Workbench({
     refresh,
     remember,
   })
+  const navigate = useNavigate()
   function choose(value?: Action) {
+    if (isRuleAction(value)) {
+      navigate(position(view, { duties: 1, action: value }), { state: { fromDuties: true } })
+      return
+    }
     reset()
     setSelected(value)
   }
@@ -142,7 +149,7 @@ export function Workbench({
       )}
       {(action || receipt) && (
         <ol className="steps">
-          {(['edit', 'review', 'receipt'] as const).map((step, i) => (
+          {(['edit', 'review', 'txResult'] as const).map((step, i) => (
             <li
               key={step}
               aria-current={(receipt ? 2 : preview ? 1 : 0) === i ? 'step' : undefined}
@@ -163,15 +170,6 @@ export function Workbench({
         >
           <h3 className="form-title">{label(action)}</h3>
           <ManagementFields
-            key={
-              action +
-              ':' +
-              (action === 'scheduleRules'
-                ? s.rules.version
-                : action === 'scheduleLimits' || action === 'proposeLimits'
-                  ? s.limits?.current.version
-                  : '')
-            }
             view={view}
             action={action}
             busy={busy}

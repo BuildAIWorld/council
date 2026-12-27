@@ -2,7 +2,6 @@ import { ledgerRole, ledgerOptions } from '@myaiworld/vara/council'
 import type { Action } from '@myaiworld/vara/council'
 import type { ManagementCopy } from './managementCopy'
 import { initialRecord } from './tasks'
-import { fields, fees, periods, baseline } from '../governance/parameters'
 import type { View } from '@/project/session/view'
 
 import { digestActions } from './intent'
@@ -20,12 +19,6 @@ export function ManagementFields({
   busy,
   residentProposal,
 }: Props) {
-  const old = baseline(s.rules)
-  const earliest =
-    s.gear +
-    (s.limitNotice ?? 0) +
-    (action === 'proposeLimits' ? (s.governance?.voting?.notice ?? 0) : 0) +
-    1
   const resident = residentProposal || ['enrollVoter', 'voteStage', 'voteMotion'].includes(action)
   const number = (name: string, label: string, value?: number | string, decimal = false) => (
     <label key={name}>
@@ -133,68 +126,6 @@ export function ManagementFields({
       )}
       {action === 'voteMotion' &&
         number('id', l('id'), initialRecord(params, false, s.governance?.latest))}
-      {(action === 'scheduleLimits' || action === 'proposeLimits') && s.limits && (
-        <fieldset className="rule-fields">
-          <legend>{m(action)}</legend>
-          <div>
-            <label>
-              {m('parent')}
-              <input name="parent" readOnly value={s.limits.current.version} />
-            </label>
-            <label>
-              {m('start')} · Gear
-              <input
-                type="number"
-                name="start"
-                min={earliest}
-                max={4294967295}
-                defaultValue={earliest + 120}
-                required
-                disabled={busy}
-              />
-            </label>
-          </div>
-          <div>
-            {fields.map(([name, key]) => (
-              <label key={name}>
-                {l(key)} · 1–{s.limits!.hard[name]}
-                <input
-                  type="number"
-                  required
-                  disabled={busy}
-                  name={name}
-                  min={1}
-                  max={s.limits!.hard[name]}
-                  defaultValue={s.limits!.current.values[name]}
-                />
-              </label>
-            ))}
-          </div>
-          <p>
-            {l('earliest')} · Gear {earliest} · {l('limitNote')}
-          </p>
-        </fieldset>
-      )}
-      {action === 'scheduleRules' && (
-        <fieldset className="rule-fields">
-          <legend>{m('scheduleRules')}</legend>
-          <div>
-            <label>
-              {m('parent')}
-              <input name="parent" readOnly value={s.rules.version} />
-            </label>
-            {number('start', m('start') + ' · Gear')}
-          </div>
-          <div>
-            {fees.map((name, i) => number(name, m(name) + ' · TVARA', old.prices[i], true))}
-          </div>
-          <strong>{m('burn')} · 0–10000 bps</strong>
-          <div>{fees.map((name, i) => number(name + 'Burn', m(name), old.burns[i]))}</div>
-          <strong>{m('windows')}</strong>
-          <div>{periods.map((name, i) => number(name, m(name), old.windows[i]))}</div>
-          <p>{m('ruleNote')}</p>
-        </fieldset>
-      )}
     </>
   )
 }

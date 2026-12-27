@@ -1,4 +1,3 @@
-import { Actions } from '../duties/Actions'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Motion } from '@myaiworld/vara/council'
@@ -100,17 +99,11 @@ export function LimitPanel({ view }: { view: View }) {
           </details>
         ))}
       </div>
-      {s.governance && !next && !!s.limitNotice && (
-        <Actions
-          view={view}
-          items={s.governance.stage === 1 ? ['scheduleLimits'] : ['proposeLimits']}
-        />
-      )}
       <p>{l('limitNote')}</p>
       <VersionInfo row={current} l={l} />
       {next && <VersionInfo row={next} l={l} />}
       {client.limitVersion && (
-        <form
+        <form className="query-row"
           onSubmit={(e) => {
             e.preventDefault()
             setLookup(Number(new FormData(e.currentTarget).get('limitVersion')))
@@ -122,7 +115,7 @@ export function LimitPanel({ view }: { view: View }) {
               type="number"
               required
               min={1}
-              max={current.version}
+              max={next?.version??current.version}
               defaultValue={Math.max(1, current.version - 1)}
               name="limitVersion"
             />

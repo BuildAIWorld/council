@@ -2,17 +2,10 @@ import { useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { View } from '../session/view'
-import { Facts } from '../ui/Facts'
 import { Evidence } from '../ui/Evidence'
-import { fees, periods } from './parameters'
+import { fees } from './parameters'
 
-export function Rules({
-  view: { s, l, m, link },
-  expanded = false,
-}: {
-  view: View
-  expanded?: boolean
-}) {
+export function Rules({ view: { s, l, link } }: { view: View }) {
   const r = s.rules
   return (
     <>
@@ -24,49 +17,35 @@ export function Rules({
           <tr>
             <th>{l('action')}</th>
             <th>TVARA</th>
-            {expanded && <th>{m('burn')} · bps</th>}
           </tr>
         </thead>
         <tbody>
-          {fees.map((key, i) => (
+          {fees.map((key) => (
             <tr key={key}>
               <th scope="row">{l(key === 'travel' ? 'travelBase' : key)}</th>
               <td>{r[key] || l('unquoted')}</td>
-              {expanded && <td>{r.burns?.[i] ?? '—'}</td>}
             </tr>
           ))}
         </tbody>
       </table>
-      {expanded ? (
-        <>
-          <h3>{m('windows')} · Gear</h3>
-          <Facts rows={periods.map((key, i) => [m(key), r.windows?.[i] ?? '—'])} />
-          <Facts
-            rows={[
-              [l('currentSpeech'), r.actualSpeech?.join(' / ') ?? '—'],
-              [l('ruleChange'), r.next ? 'Gear ' + r.next : '—'],
-            ]}
-          />
-        </>
-      ) : (
-        <Link className="inline-link" to={link(2, { tab: 'rules' })}>
-          {l('rulesTab')}
-          <ArrowUpRight size={17} />
-        </Link>
-      )}
+      <Link className="inline-link" to={link(2, { tab: 'rules' })}>
+        {l('rulesTab')}
+        <ArrowUpRight size={17} />
+      </Link>
     </>
   )
 }
 
-export function RuleAudit({ view }: { view: View }) {
+export function RuleAudit({ view, target }: { view: View; target?: number }) {
   const { l, s } = view
   const [version, setVersion] = useState<number>()
-  const id = String(version ?? s.rules.version)
+  const id = String(version ?? target ?? s.rules.version + (s.rules.next ? 1 : 0))
   const books = ['resident', 'world', 'land']
   return (
     <article>
       <h2>{l('ledgerReview')}</h2>
       <form
+        className="query-row"
         onSubmit={(e) => {
           e.preventDefault()
           setVersion(Number(new FormData(e.currentTarget).get('version')))
@@ -75,7 +54,7 @@ export function RuleAudit({ view }: { view: View }) {
         <label>
           {l('ruleVersion')}
           <input
-            key={s.rules.version}
+            key={id}
             name="version"
             required
             min={1}

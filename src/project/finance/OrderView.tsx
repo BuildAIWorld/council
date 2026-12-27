@@ -19,7 +19,7 @@ export function OrderView({ view }: { view: View }) {
   return (
     <article>
       <h2>{l('order')}</h2>
-      <form
+      <form className="query-row multi-query order-query"
         key={[payer, nonce, ledger].join()}
         onSubmit={(e) => {
           e.preventDefault()

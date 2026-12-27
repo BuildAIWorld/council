@@ -1,6 +1,6 @@
 import './live.css'
 import { Facts } from './ui/Facts'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
@@ -31,6 +31,8 @@ import { Offices } from './offices/Offices'
 import { GovernanceView } from '@/project/governance/GovernanceView'
 import { Overview } from './overview/Overview'
 import { useSnapshot } from './session/useSnapshot'
+import type { View } from './session/view'
+import type { Tracking } from './governance/RuleStatus'
 const sectionIcons = [Globe2, Users, ScrollText, Landmark, Map, MessagesSquare]
 
 type Target = NonNullable<typeof configured>
@@ -55,7 +57,31 @@ function Connected({ t, section, locale, target, onManagement }: { target: Targe
   const canManage = !!client && !!s?.capabilities?.management && at === null && !disconnected
   const wallet = useWallet(canManage ? client : null)
   const base = s && client ? { s, pin: client.deployment, client, l, params, link } : null
+  const [tracking, setTracking] = useState<View['tracking']>({})
+  const activeLogin = useRef(wallet.login)
+  useEffect(() => {
+    activeLogin.current = wallet.login
+    setTracking({})
+    return () => {
+      activeLogin.current = undefined
+    }
+  }, [wallet.login, epoch])
+  const refresh = () => void query.refetch({ cancelRefetch: false })
   const view = base && {
+    refresh,
+    tracking: activeLogin.current === wallet.login ? tracking : undefined,
+    track: (entry: Tracking) => {
+      if (
+        wallet.login &&
+        activeLogin.current === wallet.login &&
+        wallet.login.address === entry.preview.signer
+      ) {
+        setTracking((old) => ({
+          ...old,
+          [entry.preview.action === 'scheduleRules' ? 'rules' : 'limits']: entry,
+        }))
+      }
+    },
     ...base,
     locale,
     writable: canManage,
@@ -75,11 +101,16 @@ function Connected({ t, section, locale, target, onManagement }: { target: Targe
     else next.delete('at')
     return '/project?' + next
   }
+  const refreshOption = (
+    <label className="refresh-option">
+      <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+      {l('live')}
+    </label>
+  )
   const dutyParams = new URLSearchParams(params)
   if (params.has('duties')) {
     for (const name of ['duties', 'action', 'role']) dutyParams.delete(name)
   } else dutyParams.set('duties', '1')
-  const refresh = () => void query.refetch({ cancelRefetch: false })
   return (
     <section className="dashboard wrap">
       <div className="dashline">
@@ -96,15 +127,11 @@ function Connected({ t, section, locale, target, onManagement }: { target: Targe
             </h1>
           </div>
         </div>
-        <div className="commands">
-          {at !== null ? (
-            <Link to={snapshotLink()}>{l('latest')}</Link>
-          ) : (
-            <label>
-              <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-              {l('live')}
-            </label>
+        <div className="commands" data-compact={!!view && at === null}>
+          {section === 2 && s?.governance && params.get('tab') === 'rules' && (
+            <strong className="rule-stage">G{s.governance.stage}</strong>
           )}
+          {at !== null ? <Link to={snapshotLink()}>{l('latest')}</Link> : refreshOption}
           <button type="button" onClick={refresh} disabled={query.isFetching}>
             <RefreshCw size={16} />
             {l('refresh')}
@@ -147,7 +174,17 @@ function Connected({ t, section, locale, target, onManagement }: { target: Targe
           {view && (
             <div className="source-details">
               <details>
-                <summary>{l('source')}</summary>
+                <summary>
+                  <span>{l('source')}</span>
+                  <span>
+                    {l('ruleMore')}
+                    {at === null && !auto ? ' · ' + l('live') + ' ✕' : ''}
+                  </span>
+                </summary>
+                {at === null && refreshOption}
+                <small className="sync-time">
+                  {l('source')} · {new Date(query.dataUpdatedAt).toLocaleTimeString(locale)}
+                </small>
                 <Facts
                   rows={[
                     [l('native'), s.native],

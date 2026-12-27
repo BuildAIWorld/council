@@ -7,10 +7,10 @@ import { Sections } from '../ui/Sections'
 import { Records } from './Records'
 import { LimitPanel } from './Limits'
 import { fields } from './parameters'
-import { Rules, RuleAudit } from './Rules'
+import { Rules } from './Rules'
 import { Voting } from './Voting'
 import { Workshop } from './Workshop'
-import { Actions } from '../duties/Actions'
+import { RuleWorkspace } from './RuleWorkspace'
 
 const tabs = [
   ['motions', 'decisions', ScrollText],
@@ -101,7 +101,7 @@ export function GovernanceView({ view }: { view: View }) {
   if (!g) return <p role="alert">{l('unverified')}</p>
   return (
     <>
-      <Summary view={view} />
+      {tab !== 'rules' && <Summary view={view} />}
       <Sections view={view} items={tabs} current={tab} section={2} />
       {tab === 'motions' && (
         <div className="decisions-layout">
@@ -109,20 +109,7 @@ export function GovernanceView({ view }: { view: View }) {
           {!params.has('id') && !g.latest && <CurrentLimits view={view} />}
         </div>
       )}
-      {tab === 'rules' && (
-        <>
-          <LimitPanel view={view} />
-          <div className="columns">
-            <article>
-              <Rules view={view} expanded />
-              {s.capabilities?.scheduleRules && !s.rules.next && g.stage === 1 && (
-                <Actions view={view} items={['scheduleRules']} />
-              )}
-            </article>
-            <RuleAudit view={view} />
-          </div>
-        </>
-      )}
+      {tab === 'rules' && <RuleWorkspace view={view} />}
       {tab === 'votes' && <Voting view={view} />}
       {tab === 'workshop' && <Workshop view={view} />}
     </>

@@ -14,6 +14,21 @@ import type { View } from '../src/project/session/view'
 import '../src/app/style.css'
 import '../src/project/live.css'
 
+import { permissions } from '@myaiworld/vara/council'
+import { RuleWorkspace } from '../src/project/governance/RuleWorkspace'
+const rules = {
+  version: 1,
+  explore: '0.01',
+  buy: '1',
+  birth: '1',
+  transfer: '1',
+  travel: '0.0001',
+  burns: [10000, 5000, 5000, 5000, 10000],
+  windows: [200, 8, 600, 5, 120],
+}
+const hard = { survey: 20, entries: 64, players: 8, buy: 1024, steps: 4096 }
+const current = { version: 2, values: { ...hard, survey: 1, buy: 12, steps: 256 } }
+const limits = { current, hard, next: null, round: current, playersUsed: 0, remaining: 64 }
 const t = messages.en
 const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 const hash = '0x' + 'ab'.repeat(32)
@@ -65,6 +80,7 @@ const client = {
       action: intent.action,
       signer,
       intent,
+      details: { evidence: { rules, limits } } as unknown as Preview['details'],
       validBefore: 42,
       fee: '0.02',
       gas: '1',
@@ -95,6 +111,7 @@ const client = {
 
 function Fixture() {
   const [params] = useSearchParams()
+  const rulePage = params.get('tab') === 'rules'
   const [epoch, setEpoch] = useState(1)
   const [owner, setOwner] = useState('alice')
   const [native, setNative] = useState(10)
@@ -114,12 +131,15 @@ function Fixture() {
       hash,
       gear: 9,
       native,
-      capabilities: { management: true },
+      deadline: 0,
+      limitNotice: 12,
+      limits,
+      capabilities: { management: true, scheduleRules: true },
       vault: { finance: owner, available: '5' },
-      rules: { version: 1 },
+      rules,
       governance: {
-        offices: [{ role: 1, holder: 'alice', epoch }],
-        stage: 3,
+        offices: [{ role: rulePage ? 2 : 1, holder: 'alice', epoch }],
+        stage: rulePage ? 1 : 3,
         latest: 15,
         delivery: 0,
         missing: [],
@@ -128,6 +148,7 @@ function Fixture() {
       },
     },
   } as unknown as View
+  if (wallet.login) view.permissions = permissions(view, wallet.login.address)
   return (
     <main className="dashboard wrap">
       <div className="commands">
@@ -166,7 +187,11 @@ function Fixture() {
         <output data-count={count}>{count}</output>
       </div>
       <Duties view={view} wallet={wallet} t={t} refresh={() => {}} />
-      {!params.has('duties') && <Records view={view} kind="motion" />}
+      {rulePage ? (
+        <RuleWorkspace view={view} />
+      ) : (
+        !params.has('duties') && <Records view={view} kind="motion" />
+      )}
     </main>
   )
 }

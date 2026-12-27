@@ -9,7 +9,7 @@ export function VoterLookup({ view }: { view: View }) {
   return (
     <article>
       <h2>{l('openEvidence')}</h2>
-      <form
+      <form className="query-row"
         onSubmit={(e) => {
           e.preventDefault()
           setToken(String(new FormData(e.currentTarget).get('token')))
@@ -38,7 +38,7 @@ export function VoterLookup({ view }: { view: View }) {
           ]}
         />
       )}
-      <form
+      <form className="query-row"
         onSubmit={(e) => {
           e.preventDefault()
           setWho(String(new FormData(e.currentTarget).get('who')))

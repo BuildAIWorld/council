@@ -10,15 +10,17 @@ type Submission = {
   login: Login
   action?: Action
   refresh: () => void
-  remember: (r: Receipt) => void
+  remember: (r: Receipt, preview: Preview) => void
+  unknown?: (preview: Preview, tx: string) => void
 }
 
 // The form owns the draft. This hook owns the lifetime of one SDK preview and its receipt.
-export function useSubmission({ view, login, action, refresh, remember }: Submission) {
+export function useSubmission({ view, login, action, refresh, remember, unknown }: Submission) {
   const { s, l, pin, client } = view
   const context = previewContext(s, login.address, action)
   const [reviewContext, setReviewContext] = useState('')
   const request = useRef(0)
+  const submitting = useRef(false)
   const [preview, setPreview] = useState<Preview>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -32,10 +34,18 @@ export function useSubmission({ view, login, action, refresh, remember }: Submis
     context === reviewContext &&
     !!view.writable &&
     s.native < preview.validBefore &&
+    (!preview.intent?.rules ||
+      (preview.intent.rules.parent === s.rules.version &&
+        !s.rules.next &&
+        preview.intent.rules.start > s.gear &&
+        preview.intent.rules.start >= s.deadline)) &&
     (!schedule ||
       (schedule.parent === s.limits?.current.version &&
         !s.limits.next &&
-        schedule.start > s.gear + (s.limitNotice ?? 0)))
+        schedule.start >
+          s.gear +
+            (s.limitNotice ?? 0) +
+            (action === 'proposeLimits' ? (s.governance?.voting?.notice ?? 0) : 0)))
   // An old preview must stay invalid even if the original roles are restored.
   useEffect(() => {
     request.current++
@@ -64,7 +74,14 @@ export function useSubmission({ view, login, action, refresh, remember }: Submis
     setPreview(undefined)
     try {
       const intent = formIntent(action, form, pin)
+      const expected = JSON.stringify(intent)
       const next = await client.preview(intent)
+      if (
+        next.action !== action ||
+        next.signer !== login.address ||
+        JSON.stringify(next.intent) !== expected
+      )
+        throw Error('PREVIEW')
       if (run === request.current) {
         setReviewContext(context)
         setPreview(next)
@@ -80,18 +97,19 @@ export function useSubmission({ view, login, action, refresh, remember }: Submis
     }
   }
   async function sign() {
-    if (!preview || busy || !active || login.expires <= Date.now()) return
+    if (!preview || submitting.current || busy || !active || login.expires <= Date.now()) return
     setBusy(true)
     setError('')
     setQueued('')
     setReceipt(undefined)
-    let sent = false
+    submitting.current = true
+    let sent = ''
     try {
       const result = await client.submit(preview, (hash) => {
-        sent = true
+        sent = hash
         setQueued(hash)
       })
-      remember(result)
+      remember(result, preview)
       setReceipt({
         ...result,
         action: preview.action,
@@ -100,8 +118,10 @@ export function useSubmission({ view, login, action, refresh, remember }: Submis
       refresh()
     } catch (e) {
       const code = e instanceof Error ? e.message : ''
+      if (sent || code === 'UNKNOWN_RESULT') unknown?.(preview, sent)
       setError((sent || code === 'UNKNOWN_RESULT' ? l('unsure') : l('denied')) + ' ' + code)
     } finally {
+      submitting.current = false
       setBusy(false)
       setPreview(undefined)
     }

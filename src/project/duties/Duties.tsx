@@ -6,6 +6,8 @@ import { Facts } from '@/project/ui/Facts'
 import type { View } from '@/project/session/view'
 import { managed, managementCopy } from './managementCopy'
 
+import { isRuleAction } from '../governance/ruleFields'
+import { RulePanel } from './RulePanel'
 import { Workbench } from './Workbench'
 import type { WalletSession } from '../session/useWallet'
 import { taskName, requirement } from './tasks'
@@ -52,15 +54,17 @@ export function Duties({ wallet, view, t, refresh }: Props) {
     }
   }
   const providers = opened ? client.extensions() : []
-  return (
-    <article ref={panel} className="duties" tabIndex={-1} hidden={!opened}>
-      <h2>{l('my')}</h2>
-      <p>{l('onlyDev')}</p>
+  const access = (
+    <>
+      {!isRuleAction(action) && <p>{l('onlyDev')}</p>}
       {!login && (
         <p>
-          {action && <strong>{managed(action) ? m(action) : l(action)} · </strong>}
+          {action && !isRuleAction(action) && (
+            <strong>{managed(action) ? m(action) : l(action)} · </strong>
+          )}
           {condition && (
             <>
+              {isRuleAction(action) && m('requires') + ' '}
               {condition}
               <br />
             </>
@@ -104,6 +108,18 @@ export function Duties({ wallet, view, t, refresh }: Props) {
         )}
       </div>
       {error && <p role="alert">{l('denied')}</p>}
+    </>
+  )
+  if (opened && isRuleAction(action))
+    return (
+      <RulePanel key={action} view={view} action={action} login={login} remember={remember}>
+        {access}
+      </RulePanel>
+    )
+  return (
+    <article ref={panel} className="duties" tabIndex={-1} hidden={!opened}>
+      <h2>{l('my')}</h2>
+      {access}
       {login && (
         <>
           <Facts

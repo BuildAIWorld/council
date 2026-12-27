@@ -2,7 +2,11 @@ import type { CouncilClient, World, CouncilPin as Pin, permissions } from '@myai
 import type { Translate } from '@/project/dashboardCopy'
 import type { Locale } from '@/shared/i18n'
 import type { ManagementCopy } from '../duties/managementCopy'
+import type { Tracking } from '../governance/RuleStatus'
 export type View = {
+  tracking?: Partial<Record<'limits' | 'rules', Tracking>>
+  track?: (entry: Tracking) => void
+  refresh?: () => void
   locale: Locale
   viewer?: string
   writable: boolean

@@ -8,7 +8,7 @@
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-.dashboard :is(.dashline, .commands, .finality, form, .record, .indicators span) {
+.dashboard :is(.dashline, .commands, .finality, .record, .indicators span) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -103,7 +103,7 @@
   min-height: 52px;
   padding: 12px 0;
 }
-.dashboard a:not(.indicators a, .record, .progress-link, .task-actions a, .subnav a, .duty-link) {
+.dashboard a:not(.indicators a, .record, .progress-link, .task-actions a, .subnav a, .duty-link, .launch-rule, .edit-link) {
   color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -203,6 +203,9 @@
   transform: none;
 }
 .dashboard form {
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
   align-items: flex-end;
   margin-block: 20px;
 }

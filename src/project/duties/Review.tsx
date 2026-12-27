@@ -16,6 +16,7 @@ export function Review({
   active,
   busy,
   sign,
+  back,
 }: {
   view: View
   m: ManagementCopy
@@ -23,6 +24,7 @@ export function Review({
   preview: Preview
   active: boolean
   busy: boolean
+  back?: () => void
   sign: () => Promise<void>
 }) {
   const { l, pin } = view
@@ -38,6 +40,8 @@ export function Review({
         {label(preview.action)}{' '}
         {terms.execute !== undefined && ' · ' + l(terms.execute ? 'release' : 'announce')}
       </h3>
+      <ManagementDiff terms={terms} preview={preview} view={view} m={m} />
+      {terms.rules && <p>{m('ruleNote')}</p>}
       <Facts
         rows={[
           [l('world'), pin.root.origin],
@@ -53,7 +57,7 @@ export function Review({
                 : preview.target),
           ],
           [
-            l('changes'),
+            terms.rules ? l('newId') : l('changes'),
             terms.value
               ? terms.value + ' TVARA'
               : (terms.members?.join(', ') ??
@@ -73,7 +77,7 @@ export function Review({
           [l('until'), l('native') + ' ' + preview.validBefore],
         ]}
       />
-      <ManagementDiff terms={terms} preview={preview} view={view} m={m} />
+
       {authority.group && (
         <Facts
           rows={[
@@ -114,9 +118,21 @@ export function Review({
         <br />
         <code>{preview.authorization}</code>
       </details>
-      <button type="button" className="sign" disabled={busy || !active} onClick={() => void sign()}>
-        {active ? l('sign') : l('expired')}
-      </button>
+      <div className={back ? 'panel-footer' : undefined}>
+        {back && (
+          <button disabled={busy} type="button" className="secondary" onClick={back}>
+            {l('editAgain')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="sign"
+          disabled={busy || !active}
+          onClick={() => void sign()}
+        >
+          {active ? l('sign') : l('expired')}
+        </button>
+      </div>
     </>
   )
 }
