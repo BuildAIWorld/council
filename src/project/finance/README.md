@@ -1,0 +1,5 @@
+# Financial evidence
+
+[Dashboard](../README.md) shows Vault balances and burn orders separately from native proxy balances, approvals and business payments. OrderView resolves the ledger, payer and decimal nonce. Native transfer pages cover bounded block ranges and expose gaps. A balance alone cannot establish the origin of funds. Confirmation uses the SDK in [Duties](../duties/README.md).
+
+Use `npm test` for ledger selection and amount handling, then `npm run test:dev` for public vault and order reads.

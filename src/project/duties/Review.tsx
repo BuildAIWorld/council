@@ -1,0 +1,122 @@
+import { groupThreshold, motionKind, officeName } from '@myaiworld/vara/council'
+import type { Action, Preview } from '@myaiworld/vara/council'
+import { Facts } from '@/project/ui/Facts'
+import type { View } from '@/project/session/view'
+import { previewLimits } from '../governance/parameters'
+import { ManagementDiff } from './ManagementDiff'
+import { managed, type ManagementCopy } from './managementCopy'
+
+import { timing } from './tasks'
+
+export function Review({
+  view,
+  m,
+  duties,
+  preview,
+  active,
+  busy,
+  sign,
+}: {
+  view: View
+  m: ManagementCopy
+  duties: string[]
+  preview: Preview
+  active: boolean
+  busy: boolean
+  sign: () => Promise<void>
+}) {
+  const { l, pin } = view
+  const { intent: terms, action } = preview
+  const authority = preview.details ?? {}
+  const label = (name: Action) => (managed(name) ? m(name) : l(name))
+  const schedule = previewLimits(preview)
+  const proposal = ['technical', 'approve', 'joint', 'execute'].includes(action)
+  if (!terms) return <p role="alert">{l('unverified')}</p>
+  return (
+    <>
+      <h3>
+        {label(preview.action)}{' '}
+        {terms.execute !== undefined && ' · ' + l(terms.execute ? 'release' : 'announce')}
+      </h3>
+      <Facts
+        rows={[
+          [l('world'), pin.root.origin],
+          [l('address'), preview.signer],
+          [l('my'), duties.join(' / ') || l('guest')],
+          [
+            l('target'),
+            terms.target ??
+              authority.evidence?.to ??
+              (!schedule &&
+              (proposal || action === 'grant' || action === 'revoke' || action === 'relay')
+                ? authority.workshop
+                : preview.target),
+          ],
+          [
+            l('changes'),
+            terms.value
+              ? terms.value + ' TVARA'
+              : (terms.members?.join(', ') ??
+                terms.hash ??
+                (terms.role
+                  ? officeName(terms.role) === 'technical'
+                    ? l('technical')
+                    : 'G1'
+                  : terms.id
+                    ? '#' + terms.id
+                    : label(terms.action))),
+          ],
+          ['Hash', preview.digest],
+          [l('fee'), preview.fee + ' TVARA'],
+          ['Gas', preview.gas],
+          [l('earliest'), timing(preview, l('native'))],
+          [l('until'), l('native') + ' ' + preview.validBefore],
+        ]}
+      />
+      <ManagementDiff terms={terms} preview={preview} view={view} m={m} />
+      {authority.group && (
+        <Facts
+          rows={[
+            [l('threshold'), groupThreshold(authority.group) ?? '—'],
+            [l(action === 'reject' ? 'veto' : 'control'), authority.group.delegate],
+            [
+              l('spendable'),
+              authority.spendable === undefined ? '—' : authority.spendable + ' TVARA',
+            ],
+          ]}
+        />
+      )}
+      {motionKind(authority.evidence?.action ?? 0) === 'succession' && (
+        <p>{m('replaceWorkshop')}</p>
+      )}
+      {schedule && <p>{l('limitNote')}</p>}
+      {!schedule &&
+        motionKind(authority.evidence?.action ?? 0) !== 'succession' &&
+        (proposal || action === 'grant' || action === 'revoke') && (
+          <p>
+            {l(
+              motionKind(authority.evidence?.action ?? 0) === 'revoke' || action === 'revoke'
+                ? 'stopFuture'
+                : 'grantTerms',
+            )}
+          </p>
+        )}
+      <details>
+        <summary>{l('original')}</summary>
+        <Facts
+          rows={[
+            ['Call', preview.call],
+            [l('hash'), preview.at],
+            ['Program / P', preview.target],
+          ]}
+        />
+        <code>{preview.params}</code>
+        <br />
+        <code>{preview.authorization}</code>
+      </details>
+      <button type="button" className="sign" disabled={busy || !active} onClick={() => void sign()}>
+        {active ? l('sign') : l('expired')}
+      </button>
+    </>
+  )
+}

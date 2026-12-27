@@ -15,7 +15,7 @@ try {
   })
   await page.goto(server.resolvedUrls.local[0])
   const shots = await page.evaluate(async () => {
-    const { createStage } = await import('/src/stage.ts')
+    const { createStage } = await import('/src/home/stage.ts')
     const canvas = document.createElement('canvas')
     document.body.append(canvas)
     const stage = createStage(canvas)
@@ -38,7 +38,7 @@ try {
   })
   if (errors.length) throw Error(errors.join('\n'))
   for (const [name, data] of Object.entries(shots)) {
-    await writeFile('src/' + name + '.webp', Buffer.from(data, 'base64'))
+    await writeFile('src/home/' + name + '.webp', Buffer.from(data, 'base64'))
   }
 } finally {
   await server?.close()

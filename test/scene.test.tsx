@@ -45,7 +45,7 @@ test('guardians move independently, respond to the pointer and retain a reproduc
 })
 
 test('screen-space turns cross both poles, compose and keep rotating after release', async () => {
-  const { GlobeTurn } = await import('../src/motion')
+  const { GlobeTurn } = await import('../src/home/motion')
   for (const [x, y] of [[1, 0], [0, 1], [0.6, 0.8]] as const) {
     const globe = new GlobeTurn()
     const start = globe.orientation.clone()
@@ -68,7 +68,7 @@ test('screen-space turns cross both poles, compose and keep rotating after relea
 })
 
 test('wheel and swipe deflection is bounded and settles from either direction', async () => {
-  const { Rebound } = await import('../src/motion')
+  const { Rebound } = await import('../src/home/motion')
   for (const direction of [-1, 1]) {
     const spring = new Rebound()
     for (let i = 0; i < 15; i++) {

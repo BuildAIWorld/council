@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import { preference, resolveLocale } from '../src/i18n'
-import { App } from '../src/App'
+import { preference, resolveLocale } from '../src/shared/i18n'
+import { App } from '../src/app/App'
 
 function render(path: string) {
   return renderToStaticMarkup(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
@@ -47,7 +47,7 @@ test('explicit Chinese scripts override region defaults', () => {
 })
 
 test('the game destination is explicit outside a local preview', async () => {
-  const { gameAddress } = await import('../src/gameAddress')
+  const { gameAddress } = await import('../src/shared/gameAddress')
   const host = 'council.example'
   assert.equal(gameAddress(undefined, '127.0.0.1'), 'http://127.0.0.1:5175/')
   assert.equal(gameAddress('https://play.example/map', host), 'https://play.example/map')
@@ -57,7 +57,7 @@ test('the game destination is explicit outside a local preview', async () => {
 })
 
 test('the public site link has no local fallback and accepts only HTTPS', async () => {
-  const { publicAddress } = await import('../src/gameAddress')
+  const { publicAddress } = await import('../src/shared/gameAddress')
   assert.equal(publicAddress('https://buildaiworld.github.io'), 'https://buildaiworld.github.io/')
   for (const url of [undefined, 'https://localhost', 'http://site.test', 'https://u:p@site.test', '//site.test'])
     assert.equal(publicAddress(url), undefined)

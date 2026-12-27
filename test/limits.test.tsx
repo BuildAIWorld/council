@@ -3,12 +3,15 @@ import assert from 'node:assert/strict'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { permissions, type Preview, type Motion } from '@myaiworld/vara/council'
-import { LimitPanel, limitState, previewLimits } from '../src/Limits'
-import { ManagementFields, ManagementDiff, formIntent } from '../src/ManagementFields'
-import { messages, type Locale } from '../src/i18n'
-import { translator } from '../src/dashboardCopy'
-import { managementCopy } from '../src/managementCopy'
-import type { View } from '../src/WorldViews'
+import { LimitPanel } from '../src/project/governance/Limits'
+import { limitState, previewLimits } from '../src/project/governance/parameters'
+import { ManagementFields } from '../src/project/duties/ManagementFields'
+import { ManagementDiff } from '../src/project/duties/ManagementDiff'
+import { formIntent } from '../src/project/duties/intent'
+import { messages, type Locale } from '../src/shared/i18n'
+import { translator } from '../src/project/dashboardCopy'
+import { managementCopy } from '../src/project/duties/managementCopy'
+import type { View } from '../src/project/session/view'
 
 const hard = { survey: 20, entries: 64, players: 8, buy: 1024, steps: 4096 }
 const current = { values: hard, version: 3, decision: '0x1234', scheduled: 2, start: 16 }
@@ -134,4 +137,5 @@ test('dispatch is unconfirmed until the matching World decision, version, height
     assert.equal(limitState(m, { ...row, ...diff }, 102), 'dispatch')
   assert.equal(limitState(m, row, 99), 'waitingLimits')
   assert.equal(limitState(m, row, 100), 'active')
+  assert.equal(limitState(m, row, 120, 5), 'priorLimits')
 })

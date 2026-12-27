@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import { App } from '../src/App'
-import { messages, type Locale } from '../src/i18n'
-import { guideMatches } from '../src/PreviewGuide'
-import { topics } from '../src/projectTopics'
+import { App } from '../src/app/App'
+import { messages, type Locale } from '../src/shared/i18n'
+import { guideMatches } from '../src/shared/PreviewGuide'
+import { topics } from '../src/shared/projectTopics'
 
 function render(path: string) {
   return renderToStaticMarkup(

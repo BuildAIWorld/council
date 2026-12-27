@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { verifyDuties } from './duties.mjs'
 import { verifyLoading } from './loading.mjs'
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
@@ -257,7 +258,11 @@ try {
           ),
       )
       const poster = await layout.locator('.panorama img').evaluate(async (img) => {
-        await img.decode()
+        await Promise.all([
+          img.decode(),
+          document.fonts.ready,
+          ...Array.from(document.querySelectorAll('.portal img'), (icon) => icon.decode()),
+        ])
         return img.naturalWidth
       })
       const ratio = width / height
@@ -312,6 +317,7 @@ try {
   await fallback.close()
   console.log('WebGL unavailable fallback passed')
   await verifyLoading(browser, url)
+  await verifyDuties(browser)
 } finally {
   await server?.close()
   await browser.close()

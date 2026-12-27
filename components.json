@@ -5,16 +5,16 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "src/style.css",
+    "css": "src/app/style.css",
     "baseColor": "neutral",
     "cssVariables": true
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@/.",
-    "ui": "@/.",
-    "lib": "@/.",
-    "utils": "@/utils",
-    "hooks": "@/."
+    "components": "@/shared",
+    "ui": "@/shared",
+    "lib": "@/shared",
+    "utils": "@/shared/utils",
+    "hooks": "@/shared"
   }
 }

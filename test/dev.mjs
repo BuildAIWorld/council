@@ -10,9 +10,7 @@ const selection = { environment: process.env.VARA_NETWORK ?? 'dev' }
 const game = councilTarget(selection)
 const client = await createCouncilClient(selection)
 const pin = client.deployment
-const snapshot = await client
-  .snapshot()
-  .finally(() => client.close())
+const snapshot = await client.snapshot().finally(() => client.close())
 const managed = !!snapshot.capabilities?.management
 const rpc = game.rpc
 assert.equal(new URL(rpc).port, '9944')
@@ -27,6 +25,10 @@ try {
   const errors = []
   assert.equal(pin.abi, 31)
   assert.ok(managed)
+  const published = client.catalog.filter((row) => row.kind === 'write')
+  assert.equal(published.length, 32)
+  assert.equal(new Set(published.flatMap((row) => row.actions)).size, 36)
+  assert.ok(client.catalog.every((row) => row.kind === 'write' || !row.actions.length))
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('request', (r) => {
     if (!r.url().startsWith('http://127.0.0.1:4178/')) errors.push(r.url())
@@ -53,7 +55,7 @@ try {
     await page.locator('.cx-detail form button').click()
     await page.locator('.cx-result').waitFor()
     await page.locator('.treasury .vault-total').waitFor()
-    await page.locator('.quick-actions a').first().click()
+    await page.locator('.task-actions a[href*="action=deposit"]').click()
     await page.locator('.duties').waitFor()
     assert.equal(new URLSearchParams(page.url().split('?')[1]).get('action'), 'deposit')
     await page.locator('.wallet').click()
@@ -69,6 +71,7 @@ try {
   for (const value of [game.registry, game.world, pin.birth, `${pin.abi} / ${pin.deployment}`, rpc])
     await source.getByText(value, { exact: true }).waitFor()
   await source.getByText('居民合约', { exact: true }).waitFor()
+  await page.getByText('数据来源', { exact: true }).click()
   await page.locator('.progress-link').focus()
   await page.keyboard.press('Enter')
   await page.locator('.parcel-map').waitFor()
@@ -81,13 +84,40 @@ try {
   assert.equal(await page.locator('.finality code').getAttribute('title'), initialHash)
   assert.equal(new URLSearchParams(page.url().split('?')[1]).get('at'), initialHash)
   assert.ok(await page.locator('.wallet').isDisabled())
+  await tabs.nth(3).click()
+  await page.locator('.subnav a[href*="tab=rules"]').click()
+  await page.locator('.limit-panel').waitFor()
+  assert.equal(await page.locator('.task-actions a').count(), 0)
+  await tabs.nth(5).click()
+  const guide = page.locator('.guide-search')
+  await guide.locator('input').fill('___missing___')
+  await guide.locator('[role=status] p').waitFor()
+  await guide.locator('input').fill('回应')
+  await guide.locator('a').first().click()
+  await page.locator('article details[open]').waitFor()
+  assert.equal(new URLSearchParams(page.url().split('?')[1]).get('at'), initialHash)
   await page.getByText('最新快照').click()
+  await tabs.first().click()
   await stats.first().waitFor()
   const names = ['世界概览', '居民与土地', '项目财务', '提案与规则', '岗位与交接', '公开回应']
   for (const [index, name] of names.entries()) {
     await tabs.nth(index).click()
     await page.getByRole('heading', { level: 1, name, exact: true }).waitFor()
     if (index === 3) {
+      const nav = page.locator('.subnav')
+      await page.locator('.stage-summary').waitFor()
+      assert.equal(
+        await page.locator('.diagnostics button').first().getAttribute('aria-expanded'),
+        'false',
+      )
+      if (!snapshot.governance.latest) {
+        await page.locator('.empty-motion').waitFor()
+        assert.equal(await page.locator('a[href*="action=execute"]').count(), 0)
+        assert.equal(await page.locator('.limit-summary dd').count(), 5)
+      }
+      await nav.locator('a[href*="tab=rules"]').click()
+      await page.getByText('三份规则记录一致').waitFor()
+      assert.equal(await page.locator('.prices tbody tr').count(), 5)
       const panel = page.locator('.limit-panel')
       await panel.getByText('探索与购地限额', { exact: true }).first().waitFor()
       assert.deepEqual(await panel.locator('tbody tr').first().locator('td').allTextContents(), [
@@ -97,11 +127,34 @@ try {
         '1024',
         '4096',
       ])
-      assert.deepEqual(await panel.locator('tbody tr').nth(1).locator('td').allTextContents(),
-        Object.values(snapshot.limits.current.values).map(String))
+      assert.deepEqual(
+        await panel.locator('tbody tr').nth(1).locator('td').allTextContents(),
+        Object.values(snapshot.limits.current.values).map(String),
+      )
       await panel.locator('[name=limitVersion]').fill('1')
       await panel.locator('button').click()
       await panel.locator('[role=status] summary').filter({ hasText: 'v1' }).waitFor()
+      await nav.locator('a[href*="tab=votes"]').click()
+      if (pin.root.charter.committee.some((key) => /^0x0+$/.test(key))) {
+        await page.getByText('委员会尚未组建', { exact: false }).waitFor()
+        assert.equal(await page.locator('a[href*="action=voteStage"]').count(), 0)
+      }
+      await page.locator('[name=token]').fill('1')
+      await page.locator('form:has([name=token]) button').click()
+      await page
+        .locator('.evidence code')
+        .filter({ hasText: 'Governance.Voter' })
+        .waitFor({ state: 'attached' })
+      await page.locator('[name=who]').fill(snapshot.governance.offices[0].holder)
+      await page.locator('form:has([name=who]) button').click()
+      await page
+        .locator('.evidence code')
+        .filter({ hasText: 'Stake.Position' })
+        .waitFor({ state: 'attached' })
+      await nav.locator('a[href*="tab=workshop"]').click()
+      await page.locator('.evidence summary').filter({ hasText: 'Succession.State' }).click()
+      await page.getByText('workshop:Succession.State', { exact: true }).waitFor()
+      await nav.locator('a[href*="tab=motions"]').click()
     }
     if (index === 1) {
       await page.locator('.parcel-map').waitFor()
@@ -117,6 +170,7 @@ try {
     }
     if (index === 2) {
       await page.waitForURL((u) => !u.hash.includes('payer='))
+      await page.locator('.subnav a[href*="tab=settlement"]').click()
       await page.locator('[name=payer][value=""]').waitFor()
       await page.locator('[name=payer]').fill(pin.control?.creator ?? pin.root.project)
       await page.locator('[name=nonce]').fill('1')
@@ -128,6 +182,7 @@ try {
         await evidence.click()
         await page.locator('article:has([name=end]) .record').first().waitFor()
       } else {
+        await page.locator('.subnav a[href*="tab=proxy"]').click()
         await page.locator('form:has([name=end]) button').click()
         await page.waitForURL((u) => u.hash.includes('end='))
       }
@@ -143,10 +198,15 @@ try {
           }),
         })
         .last()
-      await history.locator('a.record').first().or(history.getByText('暂无记录')).first().waitFor()
+      await history
+        .locator('a.record')
+        .first()
+        .or(history.getByText(index === 3 ? '尚无治理提案' : '暂无记录'))
+        .first()
+        .waitFor()
       if (index === 3 && (await history.locator('a.record').count())) {
         await history.getByText('核对原文').click()
-        assert.match(await history.locator('details code').innerText(), /^0x4d4157/)
+        assert.match(await history.locator('details[open] code').first().innerText(), /^0x4d4157/)
       }
     }
   }
@@ -163,9 +223,23 @@ try {
         (i) => document.querySelectorAll('.council-tabs a')[i]?.hasAttribute('aria-current'),
         i,
       )
-      await page.locator('.finality code').waitFor()
+      await page.locator('.finality').waitFor()
       if (i === 1) await page.locator('.parcel-map').waitFor()
-      if (i === 3) await page.locator('.limit-panel tbody tr').first().waitFor()
+      if (i === 4) {
+        const holder = page.locator('.office-grid .id-value').first()
+        await holder.focus()
+        await page.keyboard.press('Enter')
+        assert.equal(await holder.getAttribute('aria-expanded'), 'true')
+        assert.match(await holder.innerText(), /^0x[a-f0-9]{64}$/)
+      }
+      if (i === 3) {
+        const summary = await page.locator('.stage-summary').boundingBox()
+        assert.ok(summary.y + summary.height < 812)
+        await page.locator('.subnav a[href*="tab=rules"]').click()
+        await page.locator('.compact-limits summary').first().click()
+        await page.locator('.compact-limits dl').first().waitFor()
+        assert.equal(await page.locator('.compact-limits summary').count(), 5)
+      }
       assert.ok(
         await page.evaluate(
           () =>

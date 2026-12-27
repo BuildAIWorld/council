@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
-import { App } from './App'
-import styles from './style.css?inline'
+import { App } from '@/app/App'
+import styles from '@/app/style.css?inline'
 
 // The HTML paints the star field without waiting for the application's stylesheet.
 const sheet = document.createElement('style')

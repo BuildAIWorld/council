@@ -2,11 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import { ContractExplorer, ExplorerResult } from '../src/ContractExplorer'
+import { ContractExplorer } from '../src/project/explorer/ContractExplorer'
+import { ExplorerResult } from '../src/project/ui/ExplorerResult'
 import type { ExplorerMethod } from '@myaiworld/vara/council'
-import { translator } from '../src/dashboardCopy'
-import { languages, type Locale } from '../src/i18n'
-import type { View } from '../src/WorldViews'
+import { translator } from '../src/project/dashboardCopy'
+import { languages, type Locale } from '../src/shared/i18n'
+import type { View } from '../src/project/session/view'
 
 const base: ExplorerMethod = {
   program: 'world-registry',

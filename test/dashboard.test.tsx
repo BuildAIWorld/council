@@ -4,8 +4,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { permissions } from '@myaiworld/vara/council'
-import { translator } from '../src/dashboardCopy'
-import { Progress, Status, type View } from '../src/WorldViews'
+import { translator } from '../src/project/dashboardCopy'
+import { Progress } from '../src/project/land/LandView'
+import { Status } from '../src/project/ui/Facts'
+import type { View } from '../src/project/session/view'
 import type { Change } from '@myaiworld/vara/council'
 
 function fixture() {
