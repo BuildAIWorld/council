@@ -2,7 +2,7 @@
 
 [Plot lookup](plotLookup.test.tsx) checks SDK address support, leading zeros and invalid inputs. Run `npm run check`.
 
-The wallet fixture supplies a generic SS58 alias for a synthetic office holder. It checks the complete Vara clipboard value with a stub, the original injected value at selection, and expandable Hex. DEV reads also exercise the voter lookup with a Vara address.
+The wallet fixture supplies a generic SS58 alias for a synthetic office holder. It checks the complete Vara clipboard value with a stub, the original injected value at selection, and expandable Hex. The StrictMode fixture checks a real page reload, reconnect, extension list reordering, changed SS58 representation, switching, explicit logout, revoked access, missing providers, denied or unavailable storage, mismatched deployments and the seven-second deadline. It rejects login and counts simulated submissions. DEV reads also exercise the voter lookup with a Vara address.
 
 Run these from the [repository root](../README.md#local-development). Browser checks use Playwright Core with local Chrome.
 

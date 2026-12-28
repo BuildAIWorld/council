@@ -1,5 +1,5 @@
 // Private in-memory browser fixture. It never creates a Vara client or calls a wallet.
-import { useState } from 'react'
+import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, useSearchParams } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -71,11 +71,23 @@ const alice = '0x' + '01'.repeat(32)
 const injected = '5C62Ck4UrFPiBtoCmeSrgF7x9yv9mn38446dhCpsi2mLHiFT'
 const bob = '0x' + '02'.repeat(32)
 let attempts = 0
+const option = new URLSearchParams(location.search)
+const pin = {
+  network: option.has('otherNetwork') ? 'other' : 'network',
+  root: { origin: option.has('otherWorld') ? 'other' : hash, charter: { committee: ['v1', 'v2'] } },
+  block: hash,
+} as unknown as View['pin']
+let connections = 0
 const client = {
-  extensions: () => ['Test'],
-  connect: async (_, cb) => {
+  extensions: () => (option.has('missingWallet') ? ['Other'] : ['Test']),
+  connect: async (name, cb) => {
+    document.body.dataset.connections = String(++connections)
+    document.body.dataset.provider = name
+    if (option.has('deniedWallet')) throw Error('DENIED')
     switchTo = cb
-    cb([injected, bob, '5ExampleWallet'])
+    if (option.has('changedList')) cb([bob, vara.toSS58(alice)])
+    else if (option.has('revokedWallet')) cb([bob])
+    else cb([injected, bob, '5ExampleWallet'])
   },
   login: async () => {
     document.body.dataset.attempts = String(++attempts)
@@ -83,6 +95,13 @@ const client = {
   },
   selectAccount: async (address) => {
     document.body.dataset.injected = address
+    if (option.has('slowSelection')) {
+      await new Promise<void>((resolve) => {
+        release = resolve
+      })
+      document.body.dataset.late = 'done'
+      return alice
+    }
     if (location.search.includes('rejectSelection')) throw Error('DECLINED')
     if (location.search.includes('lateSelection') && address === injected) {
       switchTo([bob])
@@ -234,6 +253,8 @@ function schedule(view: View, scenario: string) {
   }
 }
 
+const verified = { ...client, deployment: pin }
+
 function Fixture() {
   const [params] = useSearchParams()
   const [scenario, setScenario] = useState(params.get('scenario'))
@@ -244,7 +265,8 @@ function Fixture() {
   const [native, setNative] = useState(10)
   const [gear, setGear] = useState(9)
   const [count, setCount] = useState(0)
-  const wallet = useWallet(client as unknown as CouncilClient)
+  const [online, setOnline] = useState(true)
+  const wallet = useWallet(online && !params.has('at') ? verified : null)
   const view = {
     params,
     client,
@@ -254,7 +276,7 @@ function Fixture() {
     m: managementCopy(messages[language]),
     link: (section: number, fields: Record<string, string>) =>
       '/project?section=' + section + '&' + new URLSearchParams(fields),
-    pin: { root: { origin: hash, charter: { committee: ['v1', 'v2'] } }, block: hash },
+    pin,
     s: {
       hash,
       gear,
@@ -293,6 +315,7 @@ function Fixture() {
               </button>
             ),
           )}
+        <button onClick={() => setOnline((v) => !v)}>Toggle connection</button>
         <button onClick={() => setEpoch((v) => v + 1)}>New epoch</button>
         <button onClick={() => setNative(42)}>Expire</button>
         <button data-advance-gear onClick={() => setGear(130)}>
@@ -340,9 +363,11 @@ function Fixture() {
 
 const start = location.search || '?section=3&duties=1&action=spend&target=unsafe&value=88'
 createRoot(document.getElementById('root')!).render(
-  <QueryClientProvider client={cache}>
-    <MemoryRouter initialEntries={['/project' + start]}>
-      <Fixture />
-    </MemoryRouter>
-  </QueryClientProvider>,
+  <StrictMode>
+    <QueryClientProvider client={cache}>
+      <MemoryRouter initialEntries={['/project' + start]}>
+        <Fixture />
+      </MemoryRouter>
+    </QueryClientProvider>
+  </StrictMode>,
 )

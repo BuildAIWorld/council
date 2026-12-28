@@ -48,7 +48,10 @@ export async function verifyDuties(browser) {
       body: asset.code ?? asset.source,
     })
   })
-  const go = async (query = '') => {
+  const walletKey = 'myaiworld.council.wallet'
+  const go = async (query = '', keepWallet = false) => {
+    if (!keepWallet && page.url().startsWith('http://council.test/'))
+      await page.evaluate((key) => sessionStorage.removeItem(key), walletKey)
     await page.goto('http://council.test/' + query)
     await page.locator('main.dashboard').waitFor()
   }
@@ -113,6 +116,109 @@ export async function verifyDuties(browser) {
     await press('Disconnect')
     await press('Close')
     assert.equal(await writes.count(), 0)
+    const walletHint = () => page.evaluate((key) => sessionStorage.getItem(key), walletKey)
+    const rulesPage = '?section=2&tab=rules'
+    const body = page.locator('body')
+    const connected = () => page.locator('.wallet[data-connected=true]').waitFor()
+    const guest = async () => {
+      await page.locator('.wallet[data-connected=false][aria-busy=false]').waitFor()
+      assert.equal(await writes.count(), 0)
+      assert.equal(await body.getAttribute('data-attempts'), null)
+      assert.equal(await body.getAttribute('data-submissions'), null)
+    }
+    assert.equal(await walletHint(), null)
+    await page.reload()
+    await guest()
+    assert.equal(await body.getAttribute('data-connections'), null)
+    await connect()
+    const saved = await walletHint()
+    assert.deepEqual(JSON.parse(saved), {
+      provider: 'Test',
+      address: '0x' + '01'.repeat(32),
+      network: 'network',
+      world: '0x' + 'ab'.repeat(32),
+    })
+    await page.reload()
+    await connected()
+    assert.equal(await body.getAttribute('data-connections'), '1')
+    assert.equal(await body.getAttribute('data-attempts'), null)
+    assert.equal(await body.getAttribute('data-submissions'), null)
+    await page.locator('.edit-link').first().waitFor()
+    await press('Toggle connection')
+    await guest()
+    assert.equal(await walletHint(), saved)
+    await press('Toggle connection')
+    await connected()
+    assert.equal(await body.getAttribute('data-connections'), '2')
+    await press('New epoch')
+    await wallet.click()
+    assert.equal(await body.getAttribute('data-connections'), '2')
+    await address.selectOption({ index: 1 })
+    await menu.getByText('No active office').waitFor()
+    await page.reload()
+    await connected()
+    assert.equal(await body.getAttribute('data-injected'), '0x' + '02'.repeat(32))
+    assert.equal(await writes.count(), 0)
+    await wallet.click()
+    await address.selectOption({ index: 0 })
+    await menu.locator('.wallet-roles h3').filter({ hasText: 'G1' }).waitFor()
+    await press('Close')
+    for (const mode of ['otherNetwork', 'otherWorld', 'at=fixed', 'missingWallet']) {
+      await go(rulesPage + '&' + mode, true)
+      await guest()
+      assert.equal(await body.getAttribute('data-connections'), null)
+    }
+    await go(rulesPage + '&changedList', true)
+    await connected()
+    assert.equal(await body.getAttribute('data-injected'), vara)
+    assert.equal(await walletHint(), saved)
+    await press('New account')
+    await guest()
+    assert.equal(await walletHint(), null)
+    for (const mode of [
+      'revokedWallet',
+      'deniedWallet',
+      'rejectSelection',
+      'slowSelection',
+      'slowSelection&cancel',
+    ]) {
+      await page.evaluate(([key, value]) => sessionStorage.setItem(key, value), [walletKey, saved])
+      await go(rulesPage + '&' + mode, true)
+      await page.locator('body[data-connections="1"]').waitFor()
+      if (mode.includes('cancel')) {
+        await wallet.click()
+        await press('Disconnect')
+        await press('Close')
+      }
+      if (mode.startsWith('slowSelection')) {
+        await page.locator('.wallet[aria-busy=false]').waitFor({ timeout: 10000 })
+        await press('Release')
+        await page.locator('body[data-late=done]').waitFor()
+      }
+      await guest()
+      assert.equal(await walletHint(), null)
+      assert.equal(await body.getAttribute('data-connections'), '1')
+      if (mode === 'revokedWallet') assert.equal(await body.getAttribute('data-injected'), null)
+      await wallet.click()
+      assert.ok(await menu.getByRole('button', { name: 'Connect wallet · Test' }).isEnabled())
+      await press('Close')
+    }
+    await page.evaluate((key) => sessionStorage.setItem(key, '{'), walletKey)
+    await page.reload()
+    await guest()
+    assert.equal(await body.getAttribute('data-connections'), null)
+    await go(rulesPage)
+    await page.evaluate(() =>
+      Object.defineProperty(window, 'sessionStorage', {
+        get() {
+          throw Error('blocked')
+        },
+      }),
+    )
+    await connect()
+    await connected()
+    await page.reload()
+    await guest()
     await go('?section=2&tab=rules&rejectSelection')
     await wallet.click()
     await press('Connect wallet · Test')
@@ -122,8 +228,9 @@ export async function verifyDuties(browser) {
     await wallet.click()
     await press('Connect wallet · Test')
     await page.locator('body[data-late=done]').waitFor()
-    await menu.getByText('No active office').waitFor()
-    assert.equal(await writes.count(), 0)
+    await menu.getByRole('button', { name: 'Connect wallet · Test' }).waitFor()
+    await guest()
+    assert.equal(await walletHint(), null)
     await go('?section=2&tab=rules&duties=1&action=scheduleRules')
     assert.equal(await page.locator('.rule-sheet form').count(), 0)
     await press('Open wallet')
@@ -131,7 +238,11 @@ export async function verifyDuties(browser) {
     await press('Connect wallet · Test')
     await page.locator('.rule-sheet form').waitFor()
     await page.getByText('New account', { exact: true }).evaluate((button) => button.click())
-    await page.locator('.rule-sheet [role=alert]').waitFor()
+    await page
+      .locator('.rule-sheet')
+      .getByRole('button', { name: 'Connect wallet · Test' })
+      .waitFor()
+    assert.equal(await walletHint(), null)
     assert.equal(await page.locator('.rule-sheet form').count(), 0)
     await go()
     await connect()
@@ -182,7 +293,8 @@ export async function verifyDuties(browser) {
     await press('Expire')
     await hidden()
     await press('New account')
-    await alert.filter({ hasText: 'unavailable' }).waitFor()
+    await page.locator('.duties .wallet-access').waitFor()
+    assert.equal(await walletHint(), null)
     assert.equal(await value.count(), 0)
     await go('?section=2&status=pending')
     const row = page.locator('[data-row="14"]')

@@ -22,11 +22,12 @@ export function WalletMenu({
   open: boolean
   setOpen: (next: boolean) => void
 }) {
-  const status = wallet.address ? l('connected') : l('connect')
+  const status = wallet.busy ? l('walletPending') : wallet.selection ? l('connected') : l('connect')
   const trigger = (
     <Dialog.Trigger
       className="wallet"
-      data-connected={!!wallet.address}
+      data-connected={!!wallet.selection}
+      aria-busy={wallet.busy}
       aria-label={label + ' · ' + status}
       title={label + ' · ' + status}
     >
