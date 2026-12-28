@@ -1,3 +1,4 @@
+import { plotLookup } from './plotLookup'
 import { Actions } from '../duties/Actions'
 import { Moon, Sun, Cloud } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -74,6 +75,7 @@ export function Progress({ view: { s, l } }: { view: View }) {
 export function LandView({ view }: { view: View }) {
   const { s, l, params, client, link } = view
   const navigate = useNavigate()
+  const grid = plotLookup(client)
   const x = Number(params.get('x') ?? s.origins[0]!.x)
   const z = Number(params.get('z') ?? s.origins[0]!.z)
   const round = Number(params.get('round') ?? Math.max(1, s.round - 1))
@@ -90,6 +92,22 @@ export function LandView({ view }: { view: View }) {
       <div className="columns">
         <article>
           <h2>{l('map')}</h2>
+          <form key={x + ',' + z} className="query-row" onSubmit={e => {
+            e.preventDefault()
+            const field = e.currentTarget.elements.namedItem('code') as HTMLInputElement
+            const point = grid.find(field.value)
+            if (point) locate(point.x, point.z)
+          }}>
+            <label>
+              {l('map')} · #
+              <input name="code" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                required defaultValue={grid.code(x, z) ?? ''} onInput={e => {
+                  const field = e.currentTarget
+                  field.setCustomValidity(grid.find(field.value) ? '' : l('map') + ' · #')
+                }} />
+            </label>
+            <button>{l('find')}</button>
+          </form>
           <form className="query-row multi-query"
             key={[x, z, round].join()}
             onSubmit={(e) => {
@@ -151,7 +169,7 @@ export function LandView({ view }: { view: View }) {
                 <circle cx={x - cx + 0.5} cy={z - cz + 0.5} r="1.3" />
               </svg>
               <p>
-                ({x}, {z}) / #{data.plot} / {l(data.revealed ? 'revealed' : 'hidden')}
+                ({x}, {z}) / #{grid.code(x, z) ?? '—'} / {l(data.revealed ? 'revealed' : 'hidden')}
               </p>
               <p>
                 {l('map')} ({cx / 64}, {cz / 64}) / {l('plots')} {data.cells.length} / 4096

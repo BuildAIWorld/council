@@ -51,6 +51,25 @@ const pin = client.deployment
 const { snapshot, descriptor } = await (async () => {
   try {
     const snapshot = await client.snapshot()
+    const read = (method, params) => {
+      const row = client.catalog.find((item) => item.method === method)
+      assert.equal(row.kind, 'read')
+      return client.inspect(snapshot.hash, row.id, params)
+    }
+    const point = snapshot.origins[0]
+    const origin = await client.land(snapshot.hash, point, 1)
+    const { chunk, offset } = client.plotGrid.plotLocation(point.x, point.z)
+    const cells = await read('WorldTiles.Cells', {
+      cx: String(chunk.x), cz: String(chunk.z), offsets: String(offset),
+    })
+    assert.equal(cells.length, 1)
+    assert.equal(cells[0][0].length, 7)
+    assert.equal(cells[0][0][0], String(origin.plot))
+    assert.equal(Number(cells[0][0][3]), 0)
+    assert.equal(cells[0][0][5].length, 2)
+    assert.equal(cells[0][3][0].length, 4)
+    const witness = await read('Rounds.Witness', { round: '1' })
+    if (witness) assert.ok(witness[1] > 0)
     const directory = client.catalog.find((row) => row.method === 'Directory.Descriptor')
     return { snapshot, descriptor: await client.inspect(snapshot.hash, directory.id, {}) }
   } finally {
@@ -78,7 +97,8 @@ try {
     })
   })
   const errors = []
-  assert.equal(pin.abi, 31)
+  assert.equal(pin.abi, 38)
+  assert.equal(game.revision, 7)
   assert.ok(managed)
   const published = client.catalog.filter((row) => row.kind === 'write')
   assert.equal(published.length, 32)
@@ -534,7 +554,7 @@ try {
       assert(!source.includes(secret))
   }
   console.log(
-    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 31, five locales, offline and reconnect',
+    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 38, five locales, offline and reconnect',
   )
 } catch (e) {
   console.log(page?.url(), await page?.locator('body').innerText())

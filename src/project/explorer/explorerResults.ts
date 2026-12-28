@@ -100,7 +100,6 @@ const terms: Record<string, string> = {
   terrain: '地形|地形|地形|지형',
   source: '来源|來源|参照元|출처',
   discoverer: '发现者|發現者|発見者|발견자',
-  sale: '可售|可售|販売可能|판매 가능',
   initial: '初始资源|初始資源|初期資源|초기 자원',
   side: '边长|邊長|辺の長さ|변 길이',
   capacity: '容量|容量|容量|용량',
