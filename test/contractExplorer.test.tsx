@@ -94,3 +94,16 @@ test('five languages render query fields, exact amounts and escaped untrusted te
     assert.doesNotMatch(result, /undefined/)
   }
 })
+
+test('partition fields distinguish the routing scope, title and browser section in every locale', async () => {
+  const { fieldName, copy } = await import('../src/project/explorer/explorerCopy')
+  const { resultName } = await import('../src/project/explorer/explorerResults')
+  for (const locale of Object.keys(languages) as Locale[]) {
+    assert.notEqual(fieldName(locale, 'scope'), copy(locale)('scope'))
+    assert.notEqual(resultName(locale, 'title'), copy(locale)('title'))
+    for (const field of ['scope', 'source', 'group', 'kind', 'y'])
+      assert.notEqual(fieldName(locale, field), field)
+    for (const field of ['storage', 'vertices', 'sealed', 'head', 'remaining', 'serials'])
+      assert.notEqual(resultName(locale, field), field)
+  }
+})

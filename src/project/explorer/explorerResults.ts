@@ -2,6 +2,23 @@ import { fieldName } from './explorerCopy'
 import type { Locale } from '@/shared/i18n'
 
 const terms: Record<string, string> = {
+  storage: '分区代码|分區程式碼|区画領域コード|파티션 코드',
+  vertices: '顶点数|頂點數|頂点数|꼭짓점 수',
+  sealed: '已封存轮次|已封存輪次|封印済みラウンド|봉인된 라운드',
+  head: '最新摘要|最新摘要|最新ダイジェスト|최신 요약값',
+  visits: '行程|行程|移動履歴|이동 기록',
+  archived: '已归档|已歸檔|保存済み|보관됨',
+  keys: '订单键|訂單鍵|注文キー|주문 키',
+  sources: '来源消息|來源訊息|送信元メッセージ|원본 메시지',
+  tokens: '居民编号|居民編號|住民番号|주민 번호',
+  title: '地权|地權|土地権利|토지 권리',
+  remaining: '剩余库存|剩餘庫存|残存在庫|남은 재고',
+  titles: '地权记录|地權紀錄|土地権利記録|토지 권리 기록',
+  stocks: '库存记录|庫存紀錄|在庫記録|재고 기록',
+  accounts: '账户|帳戶|アカウント|계정',
+  scopes: '分区|分區|区画領域|파티션',
+  activities: '活动记录|活動紀錄|活動記録|활동 기록',
+  serials: '活动序号|活動序號|活動番号|활동 번호',
   abi: 'ABI|ABI|ABI|ABI',
   start: '起始|起始|開始|시작',
   nonce: 'Nonce|Nonce|Nonce|Nonce',

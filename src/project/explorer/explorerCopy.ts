@@ -105,7 +105,12 @@ const labels = {
   methods: ['方法', '方法', 'Methods', 'メソッド', '메서드'],
   yes: ['是', '是', 'Yes', 'はい', '예'],
   no: ['否', '否', 'No', 'いいえ', '아니요'],
-  plot: ['地块 ID', '地塊 ID', 'Plot ID', '区画 ID', '토지 ID'],
+  plot: ['地块编号', '地塊編號', 'Plot code', '区画番号', '토지 번호'],
+  partition: ['分区编号', '分區編號', 'Partition number', '区画領域番号', '파티션 번호'],
+  group: ['归档组', '歸檔組', 'Archive group', 'アーカイブグループ', '보관 그룹'],
+  kind: ['分区类别', '分區類別', 'Partition kind', '区画領域の種類', '파티션 유형'],
+  source: ['来源消息哈希', '來源訊息雜湊', 'Source message hash', '送信元メッセージハッシュ', '원본 메시지 해시'],
+  y: ['分片 Y', '分片 Y', 'Chunk Y', 'チャンク Y', '청크 Y'],
   ids: [
     '地块 ID（逗号分隔，最多 256）',
     '地塊 ID（逗號分隔，最多 256）',
@@ -182,6 +187,7 @@ export const copy = (locale: Locale) => (key: ExplorerLabel) => labels[key][colu
 export function fieldName(locale: Locale, name: string) {
   const t = copy(locale)
   if (/^c[0-3]$/.test(name)) return `${t('corner')} ${Number(name[1]) + 1}`
+  if (name === 'scope') return t('partition')
   if (name === 'subject') return t('token')
   if (name === 'who') return t('wallet')
   return Object.hasOwn(labels, name) ? t(name as ExplorerLabel) : name

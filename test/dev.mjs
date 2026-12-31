@@ -56,18 +56,43 @@ const { snapshot, descriptor } = await (async () => {
       assert.equal(row.kind, 'read')
       return client.inspect(snapshot.hash, row.id, params)
     }
-    const point = snapshot.origins[0]
-    const origin = await client.land(snapshot.hash, point, 1)
-    const { chunk, offset } = client.plotGrid.plotLocation(point.x, point.z)
-    const cells = await read('WorldTiles.Cells', {
-      cx: String(chunk.x), cz: String(chunk.z), offsets: String(offset),
-    })
-    assert.equal(cells.length, 1)
-    assert.equal(cells[0][0].length, 7)
-    assert.equal(cells[0][0][0], String(origin.plot))
-    assert.equal(Number(cells[0][0][3]), 0)
-    assert.equal(cells[0][0][5].length, 2)
-    assert.equal(cells[0][3][0].length, 4)
+    const [abi, code] = await read('Partitions.Manifest', {})
+    assert.equal(abi, pin.abi)
+    assert.equal(code, pin.partitionCode)
+    const [, cap, count, , centers] = await read('GeographyView.Territory', {})
+    assert.equal(Number(cap), 400_000_000)
+    assert.equal(Number(count), snapshot.count)
+    assert.deepEqual(centers, pin.centers)
+    assert.deepEqual(snapshot.origins.map(({ x, z }) => [x, z]), centers)
+    const ids = []
+    const regions = new Set()
+    for (const point of snapshot.origins) {
+      const origin = await client.land(snapshot.hash, point, 1)
+      assert.ok(origin.revealed)
+      const [xy, , , region] = await read('WorldGrid.Locate', { plot: String(origin.plot) })
+      assert.deepEqual(xy, [point.x, point.z])
+      regions.add(region)
+      ids.push(origin.plot)
+    }
+    for (const region of regions)
+      assert.ok(await read('Partitions.Route', { scope: String(region) }))
+    const plots = { ids: ids.join(',') }
+    const titles = await read('Estate.Page', plots)
+    const overlays = await read('Estate.Overlay', plots)
+    assert.equal(titles.length, ids.length)
+    assert.equal(overlays.length, ids.length)
+    for (const [i, [title, stock]] of overlays.entries()) {
+      const [owner, revision, wood, ore, prepared] = titles[i]
+      assert.equal(owner, title?.[0] ?? '0')
+      assert.equal(revision, title?.[2] ?? '0')
+      assert.equal(prepared, title?.[1] ?? false)
+      if (stock) assert.deepEqual(stock, [wood, ore])
+      assert.ok(wood >= 0 && ore >= 0)
+    }
+    for (const method of ['WorldRecords.Pending', 'Records.Pending', 'Ledger.Backlog'])
+      assert.ok(Array.isArray(await read(method, {})))
+    const genesis = await read('Rounds.Witness', { round: '0' })
+    assert.ok(genesis?.[1] > 0 && genesis[2])
     const witness = await read('Rounds.Witness', { round: '1' })
     if (witness) assert.ok(witness[1] > 0)
     const directory = client.catalog.find((row) => row.method === 'Directory.Descriptor')
@@ -97,8 +122,8 @@ try {
     })
   })
   const errors = []
-  assert.equal(pin.abi, 38)
-  assert.equal(game.revision, 7)
+  assert.equal(pin.abi, 42)
+  assert.equal(game.revision, 8)
   assert.ok(managed)
   const published = client.catalog.filter((row) => row.kind === 'write')
   assert.equal(published.length, 32)
@@ -554,7 +579,7 @@ try {
       assert(!source.includes(secret))
   }
   console.log(
-    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 38, five locales, offline and reconnect',
+    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 42, five locales, offline and reconnect',
   )
 } catch (e) {
   console.log(page?.url(), await page?.locator('body').innerText())

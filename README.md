@@ -6,7 +6,7 @@ Council is a standalone, multilingual browser app. Visitors can switch between t
 
 ## Quick start for contributors
 
-Use Node.js 24.18.0 and npm 11.16.0. Install `@myaiworld/assets@1.1.1` from npm with the committed lockfile. The build needs no separate artwork checkout.
+Use Node.js 24.18.0 and npm 11.16.0. Install `@myaiworld/assets@1.2.0` from npm with the committed lockfile. The build needs no separate artwork checkout.
 
 ```sh
 npm ci --ignore-scripts
@@ -47,7 +47,7 @@ npm run build:council
 npm run preview:council
 ```
 
-The app uses the installed Vara 7.0.0 SDK. View [decisions](http://127.0.0.1:4178/#/project?section=2), [world rules](http://127.0.0.1:4178/#/project?section=2&tab=rules), [voting](http://127.0.0.1:4178/#/project?section=2&tab=votes) or [workshop admission](http://127.0.0.1:4178/#/project?section=2&tab=workshop). Inspect the active offices independently of the historical founder. A vacant committee cannot advance governance. G1 schedules limits directly. Later stages use motions. Verify the World decision, activation block and five limits after dispatch.
+The app uses the installed Vara 8.0.0 SDK. View [decisions](http://127.0.0.1:4178/#/project?section=2), [world rules](http://127.0.0.1:4178/#/project?section=2&tab=rules), [voting](http://127.0.0.1:4178/#/project?section=2&tab=votes) or [workshop admission](http://127.0.0.1:4178/#/project?section=2&tab=workshop). Inspect the active offices independently of the historical founder. A vacant committee cannot advance governance. G1 schedules limits directly. Later stages use motions. Verify the World decision, activation block and five limits after dispatch.
 
 World rules separates the five operating limits from the combined price, burn and timing schedule. Edit a row or a group, inspect the changes and sign the SDK preview. For fees and timing, the SDK prepares a schedule ID and suggests a Gear activation height. Choose a custom height within the displayed range if needed. Expand Schedule details for the ID. An expired height requires an explicit update and another review. The two groups have independent versions and activation heights. Operating limits show the elapsed share of the scheduled Gear interval. Fees and timing use stages because no schedule origin is recorded. Last change compares the current and previous versions. Open Change history for the selected group's versions and expand verification details for World, Land, Resident and Message. A transaction receipt alone cannot establish activation.
 
