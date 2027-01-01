@@ -121,7 +121,6 @@ const terms: Record<string, string> = {
   side: '边长|邊長|辺の長さ|변 길이',
   capacity: '容量|容量|容量|용량',
   revealed: '已揭晓|已揭曉|公開済み|공개됨',
-  habitable: '宜居|宜居|居住可能|거주 가능',
   ore: '矿石|礦石|鉱石|광석',
   people: '居民|居民|住民|주민',
   order: '订单|訂單|注文|주문',
