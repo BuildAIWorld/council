@@ -1,6 +1,6 @@
 # Contract explorer
 
-[Result labels](explorerResults.ts) display ABI 42 partition, title, remaining stock and history fields from the Vara 8 SDK. [Inputs](explorerCopy.ts) distinguish a partition number from the current section. Supply numeric keys to the SDK for plot inputs. Native results report coordinates. Use the verified land view for revealed cells and compare Estate.Page with Estate.Overlay at the same finalized block.
+[Result labels](explorerResults.ts) display ABI 43 timing, partition, title, remaining stock and history fields from the Vara 9 SDK. [Inputs](explorerCopy.ts) distinguish a partition number from the current section. Supply numeric keys to the SDK for plot inputs. Native results report coordinates. Use the verified land view for revealed cells and compare Estate.Page with Estate.Overlay at the same finalized block.
 
 [Dashboard](../README.md) supplies the verified SDK catalog. Filter methods by business section, program, kind or text. Query uses the SDK input descriptions and inspect call. The result keeps its original block even after a refresh. Write methods remain visible to all readers. Only live actions listed in the selected account’s permissions link to dedicated [forms](../duties/README.md). Callbacks, deployments and game actions cannot be signed here.
 

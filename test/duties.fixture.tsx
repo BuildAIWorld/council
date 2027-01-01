@@ -33,7 +33,7 @@ const rules = {
   transfer: '1',
   travel: '0.0001',
   burns: [10000, 5000, 5000, 5000, 10000],
-  windows: [200, 8, 600, 5, 120],
+  windows: [200, 8, 600, 5, 120, 4, 8],
 }
 const hard = { survey: 20, entries: 64, players: 8, buy: 1024, steps: 4096 }
 const current = { version: 2, values: { ...hard, survey: 1, buy: 12, steps: 256 } }
@@ -170,7 +170,7 @@ function schedule(view: View, scenario: string) {
     start: 200,
     prices: ['0.01', '0', '1', '1', '0.0001'],
     burns: [10000, 5000, 5000, 5000, 10000],
-    windows: [200, 8, 600, 5, 120],
+    windows: [200, 8, 600, 5, 120, 4, 8],
     digest: hash,
     proposal: hash,
   }
@@ -210,7 +210,7 @@ function schedule(view: View, scenario: string) {
     actualSpeech: [5, 120],
   }
   if (scenario === 'speech') {
-    next.windows = [200, 8, 600, 6, 120]
+    next.windows = [200, 8, 600, 6, 120, 4, 8]
     s.rules.actualSpeech = [6, 120]
   }
   view.disconnected = scenario === 'offline'

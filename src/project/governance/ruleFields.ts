@@ -11,6 +11,7 @@ export type Parameter = {
   label: string
   value: string
   unit: string
+  min?: number
   max?: number
   kind: 'price' | 'burn' | 'count'
 }
@@ -46,7 +47,8 @@ export function validField(field: Parameter, raw: string) {
     )
   }
   if (field.kind === 'burn') return basisPoints(raw) !== undefined
-  return /^[1-9]\d{0,9}$/.test(raw) && Number(raw) <= (field.max ?? 0xffffffff)
+  return /^[1-9]\d{0,9}$/.test(raw) &&
+    Number(raw) >= (field.min ?? 1) && Number(raw) <= (field.max ?? 0xffffffff)
 }
 export function parameters({ s, l, m }: View, action: RuleAction): Parameter[] {
   const limits = s.limits
@@ -81,6 +83,7 @@ export function parameters({ s, l, m }: View, action: RuleAction): Parameter[] {
       name,
       label: m(name),
       value: r.windows?.[i]?.toString() ?? '',
+      min: name === 'observation' ? 2 : 1,
       unit: 'Gear',
       kind: 'count',
     })),

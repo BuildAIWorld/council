@@ -116,7 +116,7 @@ export function RuleForm({ view, action, first, busy, voter, prepare, dirty }: P
                 ? '0–1,000,000 · ' + (f.name === 'travel' ? '10⁻¹¹' : '10⁻¹²')
                 : f.kind === 'burn'
                   ? '0–100'
-                  : '1–' + (f.max ?? 4294967295)
+                  : (f.min ?? 1) + '–' + (f.max ?? 4294967295)
             return (
               <Field
                 key={f.name}

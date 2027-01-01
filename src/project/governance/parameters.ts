@@ -2,7 +2,7 @@ import type { Intent, Motion, Preview, World } from '@myaiworld/vara/council'
 
 // The public tables, editable fields and review diff share the same ordering.
 export const fees = ['explore', 'buy', 'birth', 'transfer', 'travel'] as const
-export const periods = ['priority', 'window', 'ttl', 'cooldown', 'proof'] as const
+export const periods = ['priority', 'window', 'ttl', 'cooldown', 'proof', 'observation', 'grace'] as const
 export function baseline(r: World['rules']) {
   return {
     prices: fees.map((key) => r[key]),

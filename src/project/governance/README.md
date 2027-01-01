@@ -1,5 +1,7 @@
 # Governance
 
+The seven rule windows follow the SDK order in parameters.ts. Only the fourth and fifth refer to messaging. The observation period requires at least two blocks.
+
 Use AccountId for voters, incumbents and approvals. VoterLookup accepts wallet aliases and passes SDK-normalized Hex to Stake.Position. Workshop IDs and motion digests retain their original encoding.
 
 [Dashboard](../README.md) passes one finalized snapshot into the public decision, voting and rule views. Approval links the motion to its archived body, votes, technical review and execution. `parameters.ts` defines shared display order and evidence comparisons for the form and reading views. Limits distinguishes the open round from active, scheduled and historical versions. Match the decision, version, activation and all five values before reporting a motion as applied. The SDK retains authority over all role and stage checks.

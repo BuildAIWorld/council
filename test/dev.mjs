@@ -91,10 +91,19 @@ const { snapshot, descriptor } = await (async () => {
     }
     for (const method of ['WorldRecords.Pending', 'Records.Pending', 'Ledger.Backlog'])
       assert.ok(Array.isArray(await read(method, {})))
-    const genesis = await read('Rounds.Witness', { round: '0' })
-    assert.ok(genesis?.[1] > 0 && genesis[2])
-    const witness = await read('Rounds.Witness', { round: '1' })
-    if (witness) assert.ok(witness[1] > 0)
+    assert.ok(!client.catalog.some(row => row.method === 'Rounds.Witness'))
+    const [version, registration, observation, grace] = await read('Rounds.RoundTerms', {})
+    const windows = snapshot.rules.windows
+    assert.equal(windows.length, 7)
+    assert.equal(version, snapshot.rules.version)
+    assert.deepEqual([registration, observation, grace], [windows[1], windows[5], windows[6]])
+    const [, , first, last] = await read('Rounds.Inputs', { round: '0' })
+    const summary = await read('WorldActivity.Summary', { round: '0' })
+    assert.equal(summary[0], 3)
+    assert.equal(first[0], summary[1])
+    assert.equal(last[0], summary[2] - 1)
+    assert.equal(summary[2] - summary[1], pin.survey[1])
+    assert.ok(summary[8])
     const directory = client.catalog.find((row) => row.method === 'Directory.Descriptor')
     return { snapshot, descriptor: await client.inspect(snapshot.hash, directory.id, {}) }
   } finally {
@@ -122,8 +131,8 @@ try {
     })
   })
   const errors = []
-  assert.equal(pin.abi, 42)
-  assert.equal(game.revision, 8)
+  assert.equal(pin.abi, 43)
+  assert.equal(game.revision, 9)
   assert.ok(managed)
   const published = client.catalog.filter((row) => row.kind === 'write')
   assert.equal(published.length, 32)
@@ -309,7 +318,7 @@ try {
       assert.equal(await groups.count(), 2)
       await groups.nth(1).click()
       await page.locator('.parameter-group').getByText('销毁比例', { exact: true }).waitFor()
-      assert.equal(await page.locator('.parameter-row b').count(), 15)
+      assert.equal(await page.locator('.parameter-row b').count(), 17)
       await page.locator('.rule-search input').fill('TVARA')
       assert.equal(await page.locator('.parameter-row b').count(), 5)
       assert.equal(await page.locator('.launch-rule, .edit-link').count(), 0)
@@ -579,7 +588,7 @@ try {
       assert(!source.includes(secret))
   }
   console.log(
-    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 42, five locales, offline and reconnect',
+    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 43, five locales, offline and reconnect',
   )
 } catch (e) {
   console.log(page?.url(), await page?.locator('body').innerText())

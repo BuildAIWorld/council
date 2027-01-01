@@ -75,7 +75,7 @@ export function formIntent(action: Action, form: FormData, pin?: CouncilPin): In
       start: integer('start'),
       prices: fees.map((name) => text(name)) as Five<string>,
       burns: fees.map((name) => integer(name + 'Burn')) as Five<number>,
-      windows: periods.map(integer) as Five<number>,
+      windows: periods.map(integer) as NonNullable<Intent['rules']>['windows'],
     }
   return intent
 }

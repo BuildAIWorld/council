@@ -123,7 +123,7 @@ export function RuleStatus({
       {rule && !matched && (
         <p>
           {l('currentSpeech')} · {actual?.join(' / ') ?? l('unverified')} →{' '}
-          {rule.windows.slice(3).join(' / ')}{' '}
+          {rule.windows.slice(3, 5).join(' / ')}{' '}
           {actual && (actual[0] !== rule.windows[3] || actual[1] !== rule.windows[4]) && (
             <strong>{l('differs')}</strong>
           )}

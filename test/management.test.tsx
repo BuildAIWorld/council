@@ -71,7 +71,10 @@ test('all five locales show each proposed rule and distinguish unavailable prior
     form.set(name + 'Burn', '0')
   }
   for (const name of ['priority', 'window', 'ttl', 'cooldown', 'proof']) form.set(name, '123')
+  form.set('observation', '4')
+  form.set('grace', '8')
   const terms = formIntent('scheduleRules', form)
+  assert.deepEqual(terms.rules?.windows, [123, 123, 123, 123, 123, 4, 8])
   const names = new Set<string>()
   for (const locale of Object.keys(messages) as Locale[]) {
     const view = fixture(locale)
@@ -82,9 +85,10 @@ test('all five locales show each proposed rule and distinguish unavailable prior
     const fields = renderToStaticMarkup(
       <RuleForm action="scheduleRules" view={{...view,m}} busy={false} voter={false} dirty={()=>{}} prepare={()=>{}}/>,
     )
-    assert.equal(fields.match(/<input/g)?.length, 15)
+    assert.equal(fields.match(/<input/g)?.length, 17)
     assert.doesNotMatch(fields, /name="(hash|start)"/)
     assert.ok(fields.includes(view.l('scheduleError')))
+    assert.ok(fields.includes(m('observation')) && fields.includes(m('grace')))
     names.add(m('scheduleRules'))
     const diff = renderToStaticMarkup(
       <ManagementDiff terms={terms} preview={preview} view={view} m={m} />,

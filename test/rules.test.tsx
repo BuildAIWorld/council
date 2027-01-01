@@ -61,7 +61,7 @@ function fixture() {
         transfer: '1',
         travel: '0.01',
         burns: [0, 1, 5, 5000, 10000],
-        windows: [4, 5, 6, 7, 8],
+        windows: [4, 5, 6, 7, 8, 4, 8],
         next: null,
       },
     },
@@ -80,6 +80,16 @@ function renderFees(view: View) {
     />,
   )
 }
+
+test('survey observation needs two blocks and grace needs one', () => {
+  const fields = parameters(fixture(), 'scheduleRules')
+  const observation = fields.find(f => f.name === 'observation')!
+  const grace = fields.find(f => f.name === 'grace')!
+  assert.equal(validField(observation, '1'), false)
+  assert.equal(validField(observation, '2'), true)
+  assert.equal(validField(grace, '0'), false)
+  assert.equal(validField(grace, '1'), true)
+})
 
 test('fee editing uses the SDK height in five languages and keeps the ID read-only', () => {
   for (const locale of ['en', 'zh-Hans', 'zh-Hant', 'ko', 'ja'] as const) {

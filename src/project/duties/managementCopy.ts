@@ -168,7 +168,9 @@ const labels = {
   transfer: ['转让', '轉讓', 'Transfer', '譲渡', '양도'],
   travel: ['行程基价', '行程基價', 'Travel base', '移動基本料', '기본 이동비'],
   priority: ['优先期', '優先期', 'Priority', '優先期間', '우선 기간'],
-  window: ['轮次窗口', '輪次視窗', 'Round window', 'ラウンド期間', '회차 기간'],
+  window: ['探索报名期', '探索報名期', 'Survey registration', '探索受付期間', '탐사 신청 기간'],
+  observation: ['封单后观察期', '封單後觀察期', 'Post-close observation', '締切後の観測期間', '마감 후 관측 기간'],
+  grace: ['结算宽限期', '結算寬限期', 'Settlement grace period', '決済猶予期間', '정산 유예 기간'],
   ttl: ['居民转移有效期', '居民轉移有效期', 'Resident transfer lifetime', '住民移転の有効期間', '주민 이전 유효 기간'],
   cooldown: ['发言冷却', '發言冷卻', 'Message cooldown', '発言の間隔', '발언 대기'],
   proof: [
