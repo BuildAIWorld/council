@@ -64,6 +64,20 @@ const { snapshot, descriptor } = await (async () => {
     assert.equal(Number(count), snapshot.count)
     assert.deepEqual(centers, pin.centers)
     assert.deepEqual(snapshot.origins.map(({ x, z }) => [x, z]), centers)
+    assert.deepEqual(await read('WorldAtlas.Origin', {}), [8, 6])
+    const generated = await read('GeographyView.Generated', {})
+    const resources = await read('Estate.Resources', {})
+    const supply = await read('Estate.Supply', {})
+    assert.deepEqual(resources.map(([id, name, , , renewable]) => [id, name, renewable]), [
+      [0, 'wood', false],
+      [1, 'ore', false],
+    ])
+    assert.equal(supply.length, resources.length)
+    for (const [id, confirmed, ...balances] of supply) {
+      assert.equal(confirmed, generated[id])
+      assert.equal(balances.length, 5)
+      assert.equal(balances.reduce((sum, value) => sum + BigInt(value), 0n), BigInt(confirmed))
+    }
     const ids = []
     const regions = new Set()
     for (const point of snapshot.origins) {
@@ -131,8 +145,8 @@ try {
     })
   })
   const errors = []
-  assert.equal(pin.abi, 43)
-  assert.equal(game.revision, 9)
+  assert.equal(pin.abi, 44)
+  assert.equal(game.revision, 10)
   assert.ok(managed)
   const published = client.catalog.filter((row) => row.kind === 'write')
   assert.equal(published.length, 32)
@@ -588,7 +602,7 @@ try {
       assert(!source.includes(secret))
   }
   console.log(
-    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 43, five locales, offline and reconnect',
+    'PASS pinned block, six sections, land, orders, governance, local DEV ABI 44, five locales, offline and reconnect',
   )
 } catch (e) {
   console.log(page?.url(), await page?.locator('body').innerText())
